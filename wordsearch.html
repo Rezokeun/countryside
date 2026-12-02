@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Word Search</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #1c1e21;
+      --muted: #5f6368;
+      --accent: #3b6ef5;
+      --border: #e1e4e8;
+      --fill-alpha: .38;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121417;
+        --card: #1c1f24;
+        --text: #e8eaed;
+        --muted: #9aa0a6;
+        --accent: #7aa2ff;
+        --border: #2b2f36;
+        --fill-alpha: .45;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* ---------- top bar ---------- */
+    header {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 16px;
+      background: var(--card); border-bottom: 1px solid var(--border);
+    }
+    header h1 { font-size: 1.1rem; margin: 0; flex: 1; }
+    body.bar-hidden header { display: none; }
+    #hideBar { padding: 7px 9px; color: var(--muted); }
+    #showBar {
+      position: fixed; top: 0; right: 12px; z-index: 15;
+      padding: 2px 12px 4px; border-radius: 0 0 9px 9px; border-top: none;
+      font-size: .8rem; color: var(--muted); opacity: .35; transition: opacity .2s;
+    }
+    #showBar:hover, #showBar:focus-visible { opacity: 1; }
+    #showBar[hidden] { display: none; }
+    header a { color: var(--muted); text-decoration: none; font-size: .9rem; }
+    header a:hover { color: var(--accent); }
+    button {
+      font: inherit; font-size: .9rem; padding: 7px 12px; border-radius: 7px; cursor: pointer;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button:disabled { opacity: .5; cursor: default; }
+
+    /* ---------- play area ---------- */
+    main {
+      flex: 1; display: flex; gap: 16px; padding: 12px 16px 16px; min-height: 0;
+    }
+    #board { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+    /* --s is the cell size, set from script so the whole grid fits on screen. */
+    #gridWrap {
+      --s: 40px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: calc(var(--s) * .25);
+      box-shadow: 0 6px 18px rgba(0,0,0,.08);
+    }
+    #grid {
+      position: relative; display: grid; grid-template-columns: repeat(var(--n, 10), var(--s));
+      touch-action: none; user-select: none; -webkit-user-select: none;
+    }
+    #overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+    #overlay .sel { fill: var(--accent); fill-opacity: .3; stroke: var(--accent); stroke-width: .06; }
+    #overlay .found { fill-opacity: var(--fill-alpha); }
+    #overlay .revealed { fill-opacity: .22; stroke-width: .07; stroke-dasharray: .18 .12; }
+    .cell {
+      position: relative; z-index: 1;
+      width: var(--s); height: var(--s); border-radius: calc(var(--s) * .2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: calc(var(--s) * .56); font-weight: 700; line-height: 1;
+      cursor: pointer; text-transform: uppercase;
+    }
+    body.lower .cell, body.lower .pcell { text-transform: lowercase; }
+    .cell:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+    .cell.sel { color: var(--accent); }
+    .cell.anchor { outline: calc(var(--s) * .06) solid var(--accent); outline-offset: calc(var(--s) * -.1); }
+    .cell.pop { animation: pop .45s cubic-bezier(.2,.7,.2,1.4); }
+    @keyframes pop { 0% { transform: scale(1.35); } 100% { transform: none; } }
+    .empty { color: var(--muted); font-size: 1.2rem; text-align: center; }
+
+    /* ---------- word bank ---------- */
+    #bank {
+      flex: 0 0 300px; display: flex; flex-direction: column; gap: 10px; min-height: 0;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    }
+    #bank h2 { margin: 0; font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    #wordList {
+      list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1 1 auto; min-height: 0;
+      display: grid; grid-template-columns: 1fr; gap: 6px; align-content: start;
+    }
+    #wordList.two { grid-template-columns: 1fr 1fr; }
+    .word {
+      width: 100%; text-align: left; font-size: 1.05rem; font-weight: 600; padding: 8px 10px;
+      display: flex; align-items: center; gap: 9px; border-radius: 9px;
+    }
+    .word .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--border); flex: none; background: transparent; }
+    .word .txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .word .tag { font-size: .7rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+    .word.done .txt { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--muted); font-weight: 500; }
+    .word.done .dot { border-color: transparent; }
+    .word.revealed .dot { background: transparent !important; border: 2px dashed var(--dot); }
+    .word.missing { opacity: .5; cursor: default; }
+    #status { color: var(--muted); font-size: .95rem; line-height: 1.4; min-height: 1.4em; }
+    #status strong { color: var(--text); }
+    .bankActions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .bankActions button { flex: 1; }
+
+    /* ---------- overlays ---------- */
+    .modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,.55);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20;
+    }
+    .modal[hidden] { display: none; }
+    .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      width: 100%; max-width: 560px; max-height: 92vh; overflow: auto;
+      padding: 20px;
+    }
+    .panel h2 { margin: 0 0 14px; font-size: 1.25rem; }
+    .panel h3 { margin: 14px 0 6px; font-size: .95rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    .row { display: flex; gap: 10px 18px; align-items: center; flex-wrap: wrap; }
+    .row + .row { margin-top: 8px; }
+    .row label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    textarea, input[type=text], select {
+      font: inherit; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px;
+      background: var(--bg); color: var(--text);
+    }
+    textarea { width: 100%; min-height: 110px; resize: vertical; line-height: 1.4; }
+    input[type=text] { width: 100%; }
+    .summary { color: var(--muted); font-size: .9rem; margin: 8px 0 0; }
+    .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+    .help { color: var(--muted); font-size: .85rem; margin: 6px 0 0; line-height: 1.4; }
+    .warn { color: #d93025; }
+    #fileInput { display: none; }
+
+    @media (max-width: 760px) {
+      html, body { height: auto; }
+      header { flex-wrap: wrap; }
+      header h1 { flex-basis: 100%; }
+      main { flex-direction: column; min-height: 0; }
+      #board, #bank { flex: 0 0 auto; }
+      #wordList { max-height: 50vh; }
+    }
+
+    /* ---------- print ---------- */
+    #printSheets { position: absolute; left: -10000px; top: 0; visibility: hidden; color: #000; }
+    .sheet { text-align: center; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+    .sheet h1 { font-size: 22pt; margin: 0 0 3mm; }
+    .pname { text-align: left; font-size: 12pt; margin: 0 0 4mm; color: #000; }
+    .pgrid {
+      --ps: min(calc(170mm / var(--n)), 10mm);
+      display: inline-block; position: relative; border: 0.5mm solid #000; padding: 2mm; background: #fff;
+    }
+    .ptable { display: grid; grid-template-columns: repeat(var(--n), var(--ps)); }
+    .pcell {
+      width: var(--ps); height: var(--ps); display: flex; align-items: center; justify-content: center;
+      font-size: calc(var(--ps) * .6); font-weight: 600; text-transform: uppercase; color: #000;
+    }
+    .pover { position: absolute; left: 2mm; top: 2mm; width: calc(var(--ps) * var(--n)); height: calc(var(--ps) * var(--n)); fill: none; stroke: #000; stroke-width: .09; }
+    .pbank {
+      list-style: none; padding: 0; margin: 5mm auto 0; max-width: 180mm;
+      columns: 3; column-gap: 8mm; text-align: left; font-size: 12pt; text-transform: uppercase; letter-spacing: .03em;
+    }
+    .pbank.four { columns: 4; font-size: 11pt; }
+    .pbank li { break-inside: avoid; padding: .8mm 0; }
+    .pfoot { margin-top: 4mm; font-size: 9pt; color: #555; }
+    @media print {
+      @page { margin: 14mm; }
+      html, body { height: auto; min-height: 0; background: #fff; color: #000; display: block; }
+      header, main, #showBar, .modal, audio { display: none !important; }
+      #printSheets { position: static; visibility: visible; }
+      .sheet { page-break-after: always; break-after: page; }
+      .sheet:last-child { page-break-after: auto; break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Word Search</h1>
+    <a href="index.html">All pages</a>
+    <button id="setupBtn">Setup</button>
+    <button id="newBtn" title="Make a new puzzle from the same words (N)">New puzzle</button>
+    <button id="printBtn" title="Print the puzzle and an optional answer key (P)">Print…</button>
+    <button id="hideBar" title="Hide the top bar (H)" aria-label="Hide the top bar">▲</button>
+  </header>
+  <button id="showBar" hidden title="Show the top bar (H)">▼ Menu</button>
+
+  <main>
+    <section id="board" aria-label="Puzzle">
+      <div id="gridWrap">
+        <div id="grid">
+          <svg id="overlay" aria-hidden="true"></svg>
+        </div>
+      </div>
+    </section>
+    <aside id="bank" aria-label="Word list">
+      <h2>Find these words</h2>
+      <ul id="wordList"></ul>
+      <p id="status"></p>
+      <div class="bankActions">
+        <button id="showAllBtn" title="Show every word that has not been found yet">Show all</button>
+        <button id="resetBtn" title="Clear the found and shown words and play this puzzle again">Start over</button>
+      </div>
+    </aside>
+  </main>
+
+  <div id="setup" class="modal" hidden>
+    <div class="panel">
+      <h2>Puzzle setup</h2>
+
+      <h3>Words</h3>
+      <textarea id="wordsBox" spellcheck="false" placeholder="One word or phrase per line, for example:&#10;Bethlehem&#10;Noah's Ark&#10;Disciples"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button type="button" id="loadCsv">Load CSV file…</button>
+        <button type="button" id="clearWords">Clear list</button>
+        <input type="file" id="fileInput" accept=".csv,.txt,text/csv,text/plain">
+      </div>
+      <p class="summary" id="summary"></p>
+      <p class="help">Type one word or phrase per line. Spaces and punctuation are left out of the grid, so “Noah's Ark” is hidden as NOAHSARK. A CSV file replaces the list with the words in its first column, or every cell if the file is a single row.</p>
+
+      <h3>Grid</h3>
+      <div class="row">
+        <label>Size <select id="sizeSel"></select></label>
+        <label><input type="checkbox" id="sortBank"> Sort the word list alphabetically</label>
+      </div>
+      <p class="help">Automatic picks a size that fits the words with room to spare. A fixed size grows if the words will not fit.</p>
+
+      <h3>Directions words can go</h3>
+      <div class="row">
+        <label><input type="checkbox" id="dirAcross"> Across →</label>
+        <label><input type="checkbox" id="dirDown"> Down ↓</label>
+        <label><input type="checkbox" id="dirDiag"> Diagonal ↘ ↗</label>
+        <label><input type="checkbox" id="dirBack"> Backwards too</label>
+      </div>
+      <p class="help">Backwards lets words also run right to left and bottom to top in the directions ticked above.</p>
+
+      <h3>Letters</h3>
+      <div class="row"><label><input type="checkbox" id="lower"> Show letters in lowercase</label></div>
+
+      <h3>Sounds</h3>
+      <div class="row"><label><input type="checkbox" id="sound"> Play a sound when a word is found</label></div>
+
+      <h3>Hints</h3>
+      <div class="row"><label><input type="checkbox" id="showHints"> Show hints like “Click the first letter of a word”</label></div>
+
+      <div class="actions">
+        <button id="cancelSetup">Cancel</button>
+        <button id="applySetup" class="primary">Save &amp; start</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="printDlg" class="modal" hidden>
+    <div class="panel">
+      <h2>Print</h2>
+      <h3>Title on the page</h3>
+      <input type="text" id="pTitle" maxlength="80" placeholder="Word Search">
+      <h3>Puzzle page</h3>
+      <div class="row"><label><input type="checkbox" id="pBank"> Print the word list under the puzzle</label></div>
+      <div class="row"><label><input type="checkbox" id="pName"> Add a name and date line</label></div>
+      <h3>Answer key</h3>
+      <div class="row"><label><input type="checkbox" id="pAnswer"> Add an answer key page with the words circled</label></div>
+      <p class="help">The puzzle prints on one page and the answer key, if ticked, on a second page. Use your printer's copies setting for a class set.</p>
+      <div class="actions">
+        <button id="cancelPrint">Cancel</button>
+        <button id="doPrint" class="primary">Print</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="printSheets" aria-hidden="true"></div>
+  <audio id="ding" src="ding.mp3" preload="auto"></audio>
+
+  <script>
+    const KEY = 'wordsearch.v1';
+    const MAX_WORDS = 60;
+    const MAX_LEN = 40;
+    const MIN_SIZE = 6;
+    const MAX_SIZE = 30;
+    const SAMPLE = ['Bethlehem', 'Disciples', 'Moses', 'Noah', 'Prayer', 'Shepherd', 'Faith', 'Angel', 'Manger', 'Jesus'];
+    const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const ALL_DIRS = [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]];
+    const HUES = [215, 355, 130, 40, 280, 180, 320, 20, 95, 250, 160, 60];
+    const isLetter = ch => /[\p{L}\p{N}]/u.test(ch);
+    // The letters that go in the grid: capitals, no spaces or punctuation.
+    const lettersOf = w => [...w.toUpperCase()].filter(isLetter);
+    const colorFor = i => `hsl(${HUES[i % HUES.length]} 80% 55%)`;
+
+    const defaultState = () => ({
+      words: SAMPLE.slice(),
+      size: 0,              // 0 = automatic
+      across: true, down: true, diagonal: true, backwards: false,
+      sortBank: true,
+      lower: false,
+      sound: true,
+      hints: true,
+      title: 'Word Search', printBank: true, printName: true, printAnswer: true,
+      grid: [],             // array of rows, each an array of single letters
+      placed: [],           // per word: {r, c, dr, dc, len} or null if it did not fit
+      found: {},            // word index -> [r1, c1, r2, c2] of the cells the class selected
+      revealed: [],         // word indexes shown from the word list
+      note: '',
+    });
+
+    // ---------- words ----------
+    function cleanWords(list) {
+      const out = [], seen = new Set();
+      (Array.isArray(list) ? list : []).forEach(w => {
+        if (typeof w !== 'string') return;
+        w = w.replace(/\s+/g, ' ').trim().slice(0, MAX_LEN);
+        const key = lettersOf(w).join('');
+        if (key.length < 2 || key.length > MAX_SIZE || seen.has(key) || out.length >= MAX_WORDS) return;
+        seen.add(key); out.push(w);
+      });
+      return out;
+    }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+    const rand = n => Math.floor(Math.random() * n);
+
+    // ---------- puzzle generation ----------
+    function dirsFor(s) {
+      const d = [];
+      if (s.across) d.push([0, 1]);
+      if (s.down) d.push([1, 0]);
+      if (s.diagonal) d.push([1, 1], [-1, 1]);
+      if (!d.length) d.push([0, 1]);
+      if (s.backwards) d.push(...d.map(([r, c]) => [-r, -c]));
+      return d;
+    }
+    function autoSize(entries) {
+      const longest = Math.max(0, ...entries.map(e => e.length));
+      const total = entries.reduce((a, e) => a + e.length, 0);
+      return Math.min(MAX_SIZE, Math.max(MIN_SIZE, longest, Math.ceil(Math.sqrt(total * 1.8))));
+    }
+    // Place every word on an n×n grid. Returns null if one does not fit, unless allowSkip is set.
+    function tryPlace(entries, n, dirs, allowSkip) {
+      const cells = Array.from({ length: n }, () => Array(n).fill(''));
+      const order = entries.map((e, i) => i).sort((a, b) => entries[b].length - entries[a].length || Math.random() - .5);
+      const placed = Array(entries.length).fill(null);
+      for (const i of order) {
+        const w = entries[i];
+        const cands = [];
+        for (const [dr, dc] of dirs) for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+          const er = r + dr * (w.length - 1), ec = c + dc * (w.length - 1);
+          if (er < 0 || er >= n || ec < 0 || ec >= n) continue;
+          let ok = true, overlap = 0;
+          for (let k = 0; k < w.length; k++) {
+            const ch = cells[r + dr * k][c + dc * k];
+            if (ch && ch !== w[k]) { ok = false; break; }
+            if (ch) overlap++;
+          }
+          // A word lying entirely inside another word would be invisible, so skip those spots.
+          if (ok && overlap < w.length) cands.push({ r, c, dr, dc, overlap });
+        }
+        if (!cands.length) { if (allowSkip) continue; return null; }
+        const mixed = shuffle(cands);
+        // Sometimes prefer a spot that shares letters so the puzzle is a little trickier.
+        const pick = Math.random() < .35 ? mixed.reduce((a, b) => b.overlap > a.overlap ? b : a) : mixed[0];
+        for (let k = 0; k < w.length; k++) cells[pick.r + pick.dr * k][pick.c + pick.dc * k] = w[k];
+        placed[i] = { r: pick.r, c: pick.c, dr: pick.dr, dc: pick.dc, len: w.length };
+      }
+      return { cells, placed };
+    }
+    // Does a word appear somewhere that uses at least one filler letter? (An accidental second copy.)
+    function hasStrays(cells, entries, fixed) {
+      const n = cells.length;
+      for (const w of entries) for (const [dr, dc] of ALL_DIRS) for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+        const er = r + dr * (w.length - 1), ec = c + dc * (w.length - 1);
+        if (er < 0 || er >= n || ec < 0 || ec >= n) continue;
+        let match = true, filler = false;
+        for (let k = 0; k < w.length; k++) {
+          const rr = r + dr * k, cc = c + dc * k;
+          if (cells[rr][cc] !== w[k]) { match = false; break; }
+          if (!fixed[rr][cc]) filler = true;
+        }
+        if (match && filler) return true;
+      }
+      return false;
+    }
+    function fillLetters(cells, entries) {
+      const n = cells.length;
+      const fixed = cells.map(row => row.map(ch => !!ch));
+      for (let t = 0; t < 25; t++) {
+        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (!fixed[r][c]) cells[r][c] = ALPHA[rand(ALPHA.length)];
+        if (!hasStrays(cells, entries, fixed)) break;
+      }
+    }
+    function generate() {
+      const entries = state.words.map(lettersOf);
+      const dirs = dirsFor(state);
+      const longest = Math.max(0, ...entries.map(e => e.length));
+      const want = state.size || autoSize(entries);
+      let n = Math.min(MAX_SIZE, Math.max(want, longest, MIN_SIZE));
+      let result = null;
+      for (let attempt = 0; attempt < 120 && !result; attempt++) {
+        result = tryPlace(entries, n, dirs, false);
+        if (!result && attempt % 8 === 7 && n < MAX_SIZE) n++;
+      }
+      let note = '';
+      if (!result) {
+        result = tryPlace(entries, n, dirs, true);
+        const missing = result.placed.filter(p => !p).length;
+        note = `${missing} word${missing === 1 ? ' did' : 's did'} not fit in the grid and ${missing === 1 ? 'is' : 'are'} left out.`;
+      } else if (state.size && n > state.size) {
+        note = `The grid was made ${n}×${n} so every word fits.`;
+      }
+      fillLetters(result.cells, entries);
+      state.grid = result.cells;
+      state.placed = result.placed;
+      state.found = {};
+      state.revealed = [];
+      state.note = note;
+      clearSelection();
+      save();
+    }
+
+    // ---------- state ----------
+    let anchor = null;   // [r, c] of the first clicked letter
+    let sel = [];        // the cells from the anchor to the latest letter, in a straight line
+    let dragging = false;
+    let state = load();
+    let firstRun = !state;
+    if (!state) state = defaultState();
+    if (!validPuzzle()) generate();
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (!raw) return null;
+        const s = JSON.parse(raw);
+        if (!s || !Array.isArray(s.words)) return null;
+        const d = defaultState();
+        const out = { ...d, ...s, words: cleanWords(s.words) };
+        for (const k of ['across', 'down', 'diagonal', 'backwards', 'sortBank', 'lower', 'sound', 'hints', 'printBank', 'printName', 'printAnswer']) out[k] = k in s ? !!s[k] : d[k];
+        out.size = Number.isInteger(s.size) && s.size >= MIN_SIZE && s.size <= MAX_SIZE ? s.size : 0;
+        out.title = typeof s.title === 'string' ? s.title.slice(0, 80) : d.title;
+        out.note = typeof s.note === 'string' ? s.note : '';
+        out.grid = Array.isArray(s.grid) ? s.grid : [];
+        out.placed = Array.isArray(s.placed) ? s.placed : [];
+        out.found = s.found && typeof s.found === 'object' ? s.found : {};
+        out.revealed = Array.isArray(s.revealed) ? s.revealed.filter(i => Number.isInteger(i)) : [];
+        return out;
+      } catch { return null; }
+    }
+    function save() {
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+    }
+    // The saved grid must be square, and every placement must spell its word on it.
+    function validPuzzle() {
+      const n = state.grid.length;
+      if (!state.words.length) return n === 0 && state.placed.length === 0;
+      if (n < MIN_SIZE || n > MAX_SIZE || state.placed.length !== state.words.length) return false;
+      if (!state.grid.every(row => Array.isArray(row) && row.length === n && row.every(ch => typeof ch === 'string' && ch.length >= 1))) return false;
+      for (let i = 0; i < state.words.length; i++) {
+        const p = state.placed[i], w = lettersOf(state.words[i]);
+        if (p === null) continue;
+        if (!p || !Number.isInteger(p.r) || !Number.isInteger(p.c) || p.len !== w.length) return false;
+        for (let k = 0; k < w.length; k++) {
+          const r = p.r + p.dr * k, c = p.c + p.dc * k;
+          if (r < 0 || r >= n || c < 0 || c >= n || state.grid[r][c] !== w[k]) return false;
+        }
+      }
+      for (const [i, cells] of Object.entries(state.found)) {
+        if (!(i in state.words) || !Array.isArray(cells) || cells.length !== 4 || cells.some(v => !Number.isInteger(v) || v < 0 || v >= n)) return false;
+      }
+      state.revealed = state.revealed.filter(i => i >= 0 && i < state.words.length && !(i in state.found));
+      return true;
+    }
+
+    // ---------- selection ----------
+    function clearSelection() { anchor = null; sel = []; }
+    function lineBetween(a, b) {
+      const dr = Math.sign(b[0] - a[0]), dc = Math.sign(b[1] - a[1]);
+      const steps = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+      const out = [];
+      for (let k = 0; k <= steps; k++) out.push([a[0] + dr * k, a[1] + dc * k]);
+      return out;
+    }
+    const collinear = (a, b) => a[0] === b[0] || a[1] === b[1] || Math.abs(a[0] - b[0]) === Math.abs(a[1] - b[1]);
+    const same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+
+    // A click (or the start of a drag) on a letter.
+    function tapCell(cell) {
+      if (!anchor) { anchor = cell; sel = [cell]; }
+      else if (same(cell, anchor) && sel.length === 1) clearSelection();
+      else if (collinear(anchor, cell)) sel = lineBetween(anchor, cell);
+      else { anchor = cell; sel = [cell]; }
+      renderSelection();
+    }
+    function extendTo(cell) {
+      if (!anchor || !collinear(anchor, cell)) return;
+      const line = lineBetween(anchor, cell);
+      if (line.length === sel.length && same(line.at(-1), sel.at(-1))) return;
+      sel = line;
+      renderSelection();
+    }
+    // Does the selected run spell one of the words, forwards or backwards?
+    function checkSelection() {
+      if (sel.length < 2) return;
+      const letters = sel.map(([r, c]) => state.grid[r][c]).join('');
+      const rev = [...sel].reverse().map(([r, c]) => state.grid[r][c]).join('');
+      const i = state.words.findIndex((w, i) => !(i in state.found) && !state.revealed.includes(i) && state.placed[i] && [letters, rev].includes(lettersOf(w).join('')));
+      if (i < 0) return;
+      state.found[i] = [sel[0][0], sel[0][1], sel.at(-1)[0], sel.at(-1)[1]];
+      const cells = sel.slice();
+      clearSelection();
+      save();
+      render();
+      cells.forEach(([r, c]) => cellAt(r, c)?.classList.add('pop'));
+      playDing();
+    }
+
+    const grid = document.getElementById('grid');
+    const overlay = document.getElementById('overlay');
+    const cellAt = (r, c) => grid.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+    const cellFromEvent = e => {
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const cell = el && el.closest ? el.closest('.cell') : null;
+      return cell && grid.contains(cell) ? [+cell.dataset.r, +cell.dataset.c] : null;
+    };
+    grid.addEventListener('pointerdown', e => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      const cell = cellFromEvent(e);
+      if (!cell) return;
+      e.preventDefault();
+      dragging = true;
+      try { grid.setPointerCapture(e.pointerId); } catch {}
+      tapCell(cell);
+    });
+    grid.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const cell = cellFromEvent(e);
+      if (cell) extendTo(cell);
+    });
+    const endDrag = () => { if (!dragging) return; dragging = false; checkSelection(); };
+    grid.addEventListener('pointerup', endDrag);
+    grid.addEventListener('pointercancel', endDrag);
+
+    // ---------- rendering ----------
+    const wordList = document.getElementById('wordList');
+    const statusEl = document.getElementById('status');
+    const gridWrap = document.getElementById('gridWrap');
+    const board = document.getElementById('board');
+    const SVG = 'http://www.w3.org/2000/svg';
+
+    // A rounded capsule from the center of one cell to the center of another, in cell units.
+    function capsulePath(r1, c1, r2, c2, rad = .4) {
+      const x1 = c1 + .5, y1 = r1 + .5, x2 = c2 + .5, y2 = r2 + .5;
+      let dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+      if (!len) { dx = 1; dy = 0; len = 1; }
+      const nx = -dy / len * rad, ny = dx / len * rad;
+      const f = v => v.toFixed(3);
+      return `M${f(x1 + nx)} ${f(y1 + ny)} L${f(x2 + nx)} ${f(y2 + ny)} A${rad} ${rad} 0 0 0 ${f(x2 - nx)} ${f(y2 - ny)} L${f(x1 - nx)} ${f(y1 - ny)} A${rad} ${rad} 0 0 0 ${f(x1 + nx)} ${f(y1 + ny)} Z`;
+    }
+    const spanOf = p => [p.r, p.c, p.r + p.dr * (p.len - 1), p.c + p.dc * (p.len - 1)];
+    function addCapsule(svg, span, cls, color) {
+      const path = document.createElementNS(SVG, 'path');
+      path.setAttribute('d', capsulePath(...span));
+      path.setAttribute('class', cls);
+      if (color) { path.setAttribute('fill', color); path.setAttribute('stroke', color); }
+      svg.appendChild(path);
+    }
+
+    function renderGrid() {
+      const n = state.grid.length;
+      grid.querySelectorAll('.cell, .empty').forEach(el => el.remove());
+      grid.style.setProperty('--n', n || 1);
+      gridWrap.style.display = n ? '' : 'none';
+      board.querySelector('.empty')?.remove();
+      if (!n) {
+        const p = document.createElement('p');
+        p.className = 'empty';
+        p.innerHTML = 'No words yet. Click <strong>Setup</strong> to type a list or load a CSV file.';
+        board.appendChild(p);
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      state.grid.forEach((row, r) => row.forEach((ch, c) => {
+        const d = document.createElement('div');
+        d.className = 'cell';
+        d.dataset.r = r; d.dataset.c = c;
+        d.textContent = ch;
+        frag.appendChild(d);
+      }));
+      grid.appendChild(frag);
+      fit();
+    }
+    function renderOverlay() {
+      const n = state.grid.length;
+      overlay.setAttribute('viewBox', `0 0 ${n || 1} ${n || 1}`);
+      overlay.replaceChildren();
+      for (const [i, span] of Object.entries(state.found)) addCapsule(overlay, span, 'found', colorFor(+i));
+      for (const i of state.revealed) if (state.placed[i]) addCapsule(overlay, spanOf(state.placed[i]), 'revealed', colorFor(i));
+      if (sel.length) addCapsule(overlay, [...sel[0], ...sel.at(-1)], 'sel');
+    }
+    function renderSelection() {
+      grid.querySelectorAll('.cell.sel, .cell.anchor').forEach(el => el.classList.remove('sel', 'anchor'));
+      sel.forEach(([r, c]) => cellAt(r, c)?.classList.add('sel'));
+      if (anchor && sel.length === 1) cellAt(...anchor)?.classList.add('anchor');
+      renderOverlay();
+      renderStatus();
+    }
+    // Word indexes in the order the list shows them.
+    function bankOrder() {
+      const idx = state.words.map((w, i) => i);
+      if (state.sortBank) idx.sort((a, b) => state.words[a].localeCompare(state.words[b], undefined, { sensitivity: 'base' }));
+      return idx;
+    }
+    function renderBank() {
+      wordList.replaceChildren();
+      wordList.classList.toggle('two', state.words.length > 14);
+      for (const i of bankOrder()) {
+        const li = document.createElement('li');
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'word';
+        b.dataset.i = i;
+        const found = i in state.found, shown = state.revealed.includes(i), missing = !state.placed[i];
+        b.classList.toggle('done', found || shown);
+        b.classList.toggle('revealed', shown && !found);
+        b.classList.toggle('missing', missing);
+        b.style.setProperty('--dot', colorFor(i));
+        const dot = document.createElement('span'); dot.className = 'dot';
+        if (found || shown) dot.style.background = colorFor(i);
+        const txt = document.createElement('span'); txt.className = 'txt'; txt.textContent = state.words[i];
+        b.append(dot, txt);
+        if (shown || missing) {
+          const tag = document.createElement('span'); tag.className = 'tag';
+          tag.textContent = missing ? 'not in puzzle' : 'shown';
+          b.appendChild(tag);
+        }
+        b.title = found ? 'Found' : missing ? 'This word did not fit in the grid' : shown ? 'Hide this word again' : 'Show where this word is';
+        b.disabled = missing;
+        li.appendChild(b);
+        wordList.appendChild(li);
+      }
+    }
+    function renderStatus() {
+      const total = state.placed.filter(Boolean).length;
+      const found = Object.keys(state.found).length;
+      const shown = state.revealed.length;
+      const left = total - found - shown;
+      statusEl.replaceChildren();
+      const strong = document.createElement('strong');
+      let text = '';
+      if (!total) { statusEl.textContent = ''; return; }
+      if (left === 0) {
+        strong.textContent = found === total ? `All ${total} words found!` : `All done.`;
+        text = found === total ? ' 🎉' : ` ${found} found, ${shown} shown.`;
+      } else {
+        strong.textContent = `${found} of ${total} found`;
+        text = (shown ? `, ${shown} shown` : '') + `, ${left} to go.`;
+        if (state.hints) {
+          if (sel.length === 1) text += ' Now click the other letters of the word, ending on its last letter.';
+          else if (sel.length > 1) text += ' Keep going to the last letter, or click a different letter to start again.';
+          else text += ' Click the first letter of a word, then click along it to the last letter. Click a word in the list to show it.';
+        }
+      }
+      statusEl.append(strong, document.createTextNode(text));
+      if (state.note) {
+        const n = document.createElement('div'); n.className = 'warn'; n.textContent = state.note;
+        statusEl.appendChild(n);
+      }
+    }
+    function render() {
+      document.body.classList.toggle('lower', !!state.lower);
+      renderGrid();
+      renderBank();
+      renderSelection();
+    }
+
+    // Pick a cell size so the whole grid fits in the board area.
+    function fit() {
+      const n = state.grid.length;
+      if (!n) return;
+      const rect = board.getBoundingClientRect();
+      const stacked = getComputedStyle(document.querySelector('main')).flexDirection === 'column';
+      const avail = stacked ? rect.width : Math.min(rect.width, rect.height);
+      const s = Math.floor((avail - 2) / (n + .5));
+      gridWrap.style.setProperty('--s', Math.max(16, Math.min(84, s)) + 'px');
+    }
+    new ResizeObserver(() => fit()).observe(board);
+
+    // ---------- word bank clicks ----------
+    wordList.addEventListener('click', e => {
+      const b = e.target.closest('.word');
+      if (!b || b.disabled) return;
+      const i = +b.dataset.i;
+      if (i in state.found) return;
+      if (state.revealed.includes(i)) state.revealed = state.revealed.filter(x => x !== i);
+      else state.revealed.push(i);
+      clearSelection();
+      save();
+      renderBank();
+      renderSelection();
+      b.blur();
+    });
+    document.getElementById('showAllBtn').addEventListener('click', e => {
+      state.words.forEach((w, i) => { if (state.placed[i] && !(i in state.found) && !state.revealed.includes(i)) state.revealed.push(i); });
+      clearSelection(); save(); renderBank(); renderSelection(); e.currentTarget.blur();
+    });
+    document.getElementById('resetBtn').addEventListener('click', e => {
+      state.found = {}; state.revealed = [];
+      clearSelection(); save(); renderBank(); renderSelection(); e.currentTarget.blur();
+    });
+    document.getElementById('newBtn').addEventListener('click', e => { newPuzzle(); e.currentTarget.blur(); });
+    function newPuzzle() { if (!state.words.length) return; generate(); render(); }
+
+    // ---------- sound ----------
+    const ding = document.getElementById('ding');
+    function playDing() {
+      if (!state.sound) return;
+      try { ding.currentTime = 0; ding.play().catch(() => {}); } catch {}
+    }
+
+    // ---------- keyboard ----------
+    document.addEventListener('keydown', e => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target instanceof Element && e.target.matches('input, select, textarea')) return;
+      if (!setup.hidden || !printDlg.hidden) return;
+      if (e.key === 'Escape') { if (sel.length) { clearSelection(); renderSelection(); } return; }
+      const k = e.key.toUpperCase();
+      if (k === 'N') newPuzzle();
+      else if (k === 'P') { e.preventDefault(); openPrint(); }
+      else if (k === 'H') setBarHidden(!document.body.classList.contains('bar-hidden'));
+    });
+
+    // ---------- CSV ----------
+    function parseCSV(text) {
+      text = text.replace(/^﻿/, '');
+      const first = text.split(/\r?\n/, 1)[0];
+      const counts = [',', ';', '\t'].map(d => [d, first.split(d).length]);
+      const delim = counts.sort((a, b) => b[1] - a[1])[0][0];
+      const rows = []; let row = [], field = '', quoted = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (quoted) {
+          if (ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
+          else if (ch === '"') quoted = false;
+          else field += ch;
+        } else if (ch === '"' && field === '') quoted = true;
+        else if (ch === delim) { row.push(field); field = ''; }
+        else if (ch === '\n' || ch === '\r') {
+          if (ch === '\r' && text[i + 1] === '\n') i++;
+          row.push(field); rows.push(row); row = []; field = '';
+        } else field += ch;
+      }
+      if (field || row.length) { row.push(field); rows.push(row); }
+      const filled = rows.map(r => r.map(c => c.trim())).filter(r => r.some(Boolean));
+      if (filled.length === 1) return filled[0].filter(Boolean);
+      return filled.map(r => r.find(Boolean));
+    }
+
+    // ---------- setup panel ----------
+    const setup = document.getElementById('setup');
+    const wordsBox = document.getElementById('wordsBox');
+    const summary = document.getElementById('summary');
+    const fileInput = document.getElementById('fileInput');
+    const sizeSel = document.getElementById('sizeSel');
+    let loadedNote = '';
+    {
+      const opt = document.createElement('option'); opt.value = '0'; opt.textContent = 'Automatic'; sizeSel.appendChild(opt);
+      for (let n = MIN_SIZE; n <= MAX_SIZE; n++) { const o = document.createElement('option'); o.value = n; o.textContent = `${n} × ${n}`; sizeSel.appendChild(o); }
+    }
+
+    const draftWords = () => cleanWords(wordsBox.value.split(/\r?\n/));
+    function renderSummary() {
+      const raw = wordsBox.value.split(/\r?\n/).map(w => w.trim()).filter(Boolean);
+      const words = draftWords();
+      summary.classList.toggle('warn', !words.length);
+      if (!words.length) { summary.textContent = (loadedNote ? loadedNote + ' ' : '') + 'Add at least one word of two or more letters.'; return; }
+      let text = `${words.length} word${words.length === 1 ? '' : 's'}.`;
+      const dropped = raw.length - words.length;
+      if (dropped > 0) text += ` ${dropped} line${dropped === 1 ? ' is' : 's are'} skipped (duplicate, too short or longer than ${MAX_SIZE} letters).`;
+      if (raw.length > MAX_WORDS) text += ` Only the first ${MAX_WORDS} are used.`;
+      summary.textContent = (loadedNote ? loadedNote + ' ' : '') + text;
+    }
+    wordsBox.addEventListener('input', () => { loadedNote = ''; renderSummary(); });
+
+    document.getElementById('loadCsv').addEventListener('click', () => { fileInput.value = ''; fileInput.click(); });
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const words = cleanWords(parseCSV(String(reader.result || '')));
+        if (!words.length) { loadedNote = `No words found in ${file.name}.`; renderSummary(); return; }
+        wordsBox.value = words.join('\n');
+        loadedNote = `Loaded ${file.name}.`;
+        renderSummary();
+      };
+      reader.onerror = () => { loadedNote = `Could not read ${file.name}.`; renderSummary(); };
+      reader.readAsText(file);
+    });
+    document.getElementById('clearWords').addEventListener('click', () => { wordsBox.value = ''; loadedNote = ''; renderSummary(); wordsBox.focus(); });
+
+    const $ = id => document.getElementById(id);
+    function openSetup() {
+      wordsBox.value = state.words.join('\n');
+      sizeSel.value = String(state.size || 0);
+      $('sortBank').checked = !!state.sortBank;
+      $('dirAcross').checked = !!state.across;
+      $('dirDown').checked = !!state.down;
+      $('dirDiag').checked = !!state.diagonal;
+      $('dirBack').checked = !!state.backwards;
+      $('lower').checked = !!state.lower;
+      $('sound').checked = !!state.sound;
+      $('showHints').checked = !!state.hints;
+      loadedNote = '';
+      renderSummary();
+      setup.hidden = false;
+      setup.querySelector('.panel').scrollTop = 0;
+      wordsBox.focus();
+      wordsBox.scrollTop = 0;
+    }
+    function closeSetup() { setup.hidden = true; }
+
+    $('setupBtn').addEventListener('click', openSetup);
+    $('cancelSetup').addEventListener('click', () => {
+      if (firstRun) { firstRun = false; save(); render(); }
+      closeSetup();
+    });
+    $('applySetup').addEventListener('click', () => {
+      const words = draftWords();
+      if (!words.length) { renderSummary(); wordsBox.focus(); return; }
+      const next = {
+        size: +sizeSel.value || 0,
+        across: $('dirAcross').checked, down: $('dirDown').checked, diagonal: $('dirDiag').checked, backwards: $('dirBack').checked,
+      };
+      const regen = words.join('\n') !== state.words.join('\n') || Object.keys(next).some(k => next[k] !== state[k]);
+      Object.assign(state, next);
+      state.words = words;
+      state.sortBank = $('sortBank').checked;
+      state.lower = $('lower').checked;
+      state.sound = $('sound').checked;
+      state.hints = $('showHints').checked;
+      firstRun = false;
+      if (regen) generate(); else save();
+      closeSetup();
+      render();
+    });
+    setup.addEventListener('click', e => { if (e.target === setup && !firstRun) closeSetup(); });
+
+    // ---------- print ----------
+    const printDlg = document.getElementById('printDlg');
+    const sheets = document.getElementById('printSheets');
+    function openPrint() {
+      if (!state.grid.length) return;
+      $('pTitle').value = state.title;
+      $('pBank').checked = !!state.printBank;
+      $('pName').checked = !!state.printName;
+      $('pAnswer').checked = !!state.printAnswer;
+      printDlg.hidden = false;
+      $('pTitle').focus();
+    }
+    function closePrint() { printDlg.hidden = true; }
+    function readPrintForm() {
+      state.title = $('pTitle').value.trim().slice(0, 80) || 'Word Search';
+      state.printBank = $('pBank').checked;
+      state.printName = $('pName').checked;
+      state.printAnswer = $('pAnswer').checked;
+      save();
+    }
+    function makeSheet(title, answer) {
+      const n = state.grid.length;
+      const sec = document.createElement('section'); sec.className = 'sheet';
+      const h = document.createElement('h1'); h.textContent = title; sec.appendChild(h);
+      if (!answer && state.printName) {
+        const p = document.createElement('p'); p.className = 'pname';
+        p.textContent = 'Name: ____________________________      Date: ______________';
+        sec.appendChild(p);
+      }
+      const pg = document.createElement('div'); pg.className = 'pgrid'; pg.style.setProperty('--n', n);
+      const tbl = document.createElement('div'); tbl.className = 'ptable';
+      state.grid.forEach(row => row.forEach(ch => { const d = document.createElement('div'); d.className = 'pcell'; d.textContent = ch; tbl.appendChild(d); }));
+      pg.appendChild(tbl);
+      if (answer) {
+        const svg = document.createElementNS(SVG, 'svg');
+        svg.setAttribute('class', 'pover');
+        svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
+        state.placed.forEach(p => { if (p) addCapsule(svg, spanOf(p), 'key'); });
+        pg.appendChild(svg);
+      }
+      sec.appendChild(pg);
+      if (state.printBank || answer) {
+        const ul = document.createElement('ul'); ul.className = 'pbank';
+        const words = bankOrder().filter(i => state.placed[i]);
+        if (words.length > 24) ul.classList.add('four');
+        for (const i of words) { const li = document.createElement('li'); li.textContent = state.words[i]; ul.appendChild(li); }
+        sec.appendChild(ul);
+      }
+      return sec;
+    }
+    function buildPrintSheets() {
+      sheets.replaceChildren();
+      if (!state.grid.length) return;
+      sheets.appendChild(makeSheet(state.title, false));
+      if (state.printAnswer) sheets.appendChild(makeSheet(state.title + ' — Answer Key', true));
+    }
+    $('printBtn').addEventListener('click', openPrint);
+    $('cancelPrint').addEventListener('click', closePrint);
+    $('doPrint').addEventListener('click', () => {
+      readPrintForm();
+      closePrint();
+      buildPrintSheets();
+      setTimeout(() => window.print(), 50);
+    });
+    printDlg.addEventListener('click', e => { if (e.target === printDlg) closePrint(); });
+    window.addEventListener('beforeprint', buildPrintSheets);
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if (!printDlg.hidden) closePrint();
+      else if (!setup.hidden && !firstRun) closeSetup();
+    });
+
+    // ---------- top bar ----------
+    const BAR_KEY = 'wordsearch.barHidden';
+    const showBarBtn = document.getElementById('showBar');
+    function setBarHidden(hidden) {
+      document.body.classList.toggle('bar-hidden', hidden);
+      showBarBtn.hidden = !hidden;
+      try { localStorage.setItem(BAR_KEY, hidden ? '1' : '0'); } catch {}
+      fit();
+    }
+    document.getElementById('hideBar').addEventListener('click', () => setBarHidden(true));
+    showBarBtn.addEventListener('click', () => { setBarHidden(false); showBarBtn.blur(); });
+    try { setBarHidden(localStorage.getItem(BAR_KEY) === '1'); } catch {}
+
+    // ---------- boot ----------
+    render();
+    if (firstRun) openSetup();
+  </script>
+</body>
+</html>

@@ -17,6 +17,7 @@ next. Everything is random each round so kids cannot learn a "safe" spot.
 | `cardflip.html` | Card Flip review game (see below) |
 | `pose.html` | Strike a Pose review game (see below) |
 | `scramble.html` | Word Scramble review game (see below) |
+| `wordsearch.html` | Word Search maker and game (see below) |
 | `acts-words.html` | Acts vocabulary picker: choose words by lesson, download a Word Scramble CSV, print a reference table |
 | `bingo.html` | Bingo card creator and printer |
 | `sundayschool_colorpicker.html` | Color Picker game with four colors |
@@ -165,6 +166,53 @@ are shown in place rather than mixed in. Long phrases shrink to fit the screen.
 - **Letters.** Show the letters in capitals, or as typed.
 - **Sounds** and **Hints** turn the reveal sounds and the "Click a box to
   reveal its letter" prompt on or off.
+
+The ▲ button hides the top bar and the faint **Menu** tab or the H key brings
+it back, as in the other games.
+
+## Word Search
+
+Type a word list and the page builds a word search from it. Play it on the
+projector, or print it as a worksheet with an optional answer key.
+
+### Playing on screen
+
+- Click the first letter of a word, then click its other letters in order
+  (or just click the last letter, or drag across the word). The letters light
+  up in blue as you go. When the run spells a word from the list, forwards or
+  backwards, it is colored in and the word is crossed off the list.
+- Clicking a letter that is not in line with the first one starts a new
+  selection from there. Escape clears the selection.
+- Click a word in the list to show where it is. It gets a dashed outline on
+  the grid and is crossed off with a "shown" tag. Click it again to hide it.
+- **Show all** reveals every word that has not been found yet. **Start over**
+  clears the found and shown words so the same puzzle can be played again.
+- **New puzzle** (or N) makes a different layout from the same words.
+- The status line counts found and shown words separately.
+
+### Printing
+
+Click **Print…** (or P). Choose a title, whether the word list prints under the
+puzzle, whether to add a name and date line, and whether to add an answer key
+page with the words circled. The puzzle fills one page and the answer key,
+if ticked, goes on a second page. Use the printer's copies setting for a
+class set. Browser printing (Cmd/Ctrl+P) uses the same choices.
+
+### Setup options
+
+- **Words.** One word or phrase per line, or **Load CSV file…** as in Word
+  Scramble. Spaces and punctuation are left out of the grid, so "Noah's Ark"
+  is hidden as NOAHSARK. Words need at least two letters; duplicates are
+  skipped. Up to 60 words.
+- **Grid size.** Automatic picks a size that fits the words with room to
+  spare, or choose 6×6 up to 30×30. A fixed size grows if the words will not
+  fit, and the page says so.
+- **Directions.** Across, down and diagonal can each be turned on or off, and
+  **Backwards** also allows right to left and bottom to top. Filler letters
+  are re-rolled so no word appears by accident a second time.
+- **Word list.** Sort alphabetically, or keep the order typed.
+- **Letters** in lowercase, a **sound** when a word is found, and **hints**
+  in the status line can each be turned on or off.
 
 The ▲ button hides the top bar and the faint **Menu** tab or the H key brings
 it back, as in the other games.
