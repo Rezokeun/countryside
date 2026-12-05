@@ -95,8 +95,9 @@
       background: var(--bg); padding: 10px 0; margin: -10px 0 6px;
     }
     .btngroup { display: flex; align-items: center; gap: 6px; }
-    .btngroup + .btngroup { margin-left: 8px; }
-    .glabel { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; font-weight: 600; }
+    .btngroup + .btngroup { margin-left: 16px; }
+    #clearSel { margin-left: 4px; color: var(--muted); }
+    #clearSel.armed { color: #d93025; border-color: #d93025; }
     .tabs { display: flex; }
     .tabs button { border-radius: 0; font-weight: 600; }
     .tabs button:first-child { border-radius: 7px 0 0 7px; }
@@ -169,16 +170,15 @@
         <button type="button" role="tab" id="tabPick" aria-controls="picker">Pick words</button>
         <button type="button" role="tab" id="tabSel" aria-controls="selectedPanel">Selected (<span id="selCount">0</span>)</button>
       </div>
+      <button type="button" id="clearSel" title="Clear every selected word, in every lesson">Clear selection</button>
       <span class="spacer"></span>
       <div class="btngroup">
-        <span class="glabel">Words for games</span>
         <button type="button" class="primary" id="downloadCsv" title="One word per line. Load this file into Word Scramble or Word Search">Download word list</button>
         <button type="button" id="copyWords" title="Copies the words to the clipboard, one per line, to paste into Bingo or any game's word box">Copy words</button>
       </div>
       <div class="btngroup">
-        <span class="glabel">Teacher reference</span>
-        <button type="button" id="printRef" title="Prints the selected words with their clues">Print</button>
-        <button type="button" id="downloadRef" title="A spreadsheet file with word, clue and lesson columns">Download</button>
+        <button type="button" id="printRef" title="Prints the selected words with their clues">Print reference</button>
+        <button type="button" id="downloadRef" title="A spreadsheet file with word, clue and lesson columns">Download reference</button>
       </div>
     </div>
 
@@ -187,9 +187,6 @@
         <label for="lessonSelect">Lesson
           <select id="lessonSelect"></select>
         </label>
-        <button type="button" id="selectShown">Select all shown</button>
-        <button type="button" id="clearShown">Clear shown</button>
-        <button type="button" id="clearAll">Clear all</button>
         <span class="count" id="count"></span>
       </div>
       <table id="wordTable">
@@ -472,13 +469,24 @@
       });
       document.getElementById('selCount').textContent = selected.size;
       const any = selected.size > 0;
-      ['downloadCsv', 'copyWords', 'downloadRef', 'printRef'].forEach(id => document.getElementById(id).disabled = !any);
+      ['downloadCsv', 'copyWords', 'downloadRef', 'printRef', 'clearSel'].forEach(id => document.getElementById(id).disabled = !any);
       renderReference();
     }
 
-    document.getElementById('selectShown').addEventListener('click', () => { shownWords().forEach(w => selected.add(w.word)); save(); renderTable(); });
-    document.getElementById('clearShown').addEventListener('click', () => { shownWords().forEach(w => selected.delete(w.word)); save(); renderTable(); });
-    document.getElementById('clearAll').addEventListener('click', () => { selected.clear(); save(); renderTable(); });
+    // Clear selection needs two clicks within a few seconds, so a stray click cannot wipe a prepared list.
+    const clearSel = document.getElementById('clearSel');
+    let clearTimer;
+    function disarmClear() { clearTimeout(clearTimer); clearSel.classList.remove('armed'); clearSel.textContent = 'Clear selection'; }
+    clearSel.addEventListener('click', () => {
+      if (!clearSel.classList.contains('armed')) {
+        clearSel.classList.add('armed'); clearSel.textContent = 'Click again to clear';
+        clearTimer = setTimeout(disarmClear, 3000);
+        return;
+      }
+      disarmClear();
+      selected.clear(); save(); renderTable();
+      toast('Selection cleared');
+    });
 
     // ---------- reference table ----------
     const selectedWords = () => WORDS.filter(w => selected.has(w.word));
