@@ -153,6 +153,10 @@
     .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .row + .row { margin-top: 8px; }
     .row label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    select {
+      font: inherit; padding: 7px 10px; border: 1px solid var(--border); border-radius: 7px;
+      background: var(--bg); color: var(--text);
+    }
     textarea {
       width: 100%; min-height: 180px; resize: vertical;
       font: inherit; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px;
@@ -206,12 +210,13 @@
       <h3>Words</h3>
       <textarea id="wordsBox" spellcheck="false" placeholder="One word or phrase per line, for example:&#10;Bethlehem&#10;Noah's Ark&#10;Disciples"></textarea>
       <div class="row" style="margin-top:8px">
+        <select id="presetSel" title="Fill the list with a built-in word list"><option value="">Built-in lists…</option></select>
         <button type="button" id="loadCsv">Load CSV file…</button>
         <button type="button" id="clearWords">Clear list</button>
         <input type="file" id="fileInput" accept=".csv,.txt,text/csv,text/plain">
       </div>
       <p class="summary" id="summary"></p>
-      <p class="help">Type one word or phrase per line. A CSV file replaces the list with the words in its first column, or every cell if the file is a single row. You can edit the list after loading it, for example to remove a heading.</p>
+      <p class="help">Type one word or phrase per line. A CSV file replaces the list with the words in its first column, or every cell if the file is a single row. You can edit the list after loading it, for example to remove a heading. Built-in lists fill the box the same way.</p>
 
       <h3>Order</h3>
       <div class="row"><label><input type="checkbox" id="shuffleOrder"> Shuffle the order of the words</label></div>
@@ -239,6 +244,10 @@
     const MAX_WORDS = 500;
     const MAX_LEN = 40;
     const SAMPLE = ['Bethlehem', 'Disciples', 'Moses', 'Noah', 'Prayer', 'Shepherd'];
+    // Built-in word lists offered in Setup. Add one as { name, words } to show it in the list.
+    const WORD_LISTS = [
+      { name: 'Various words from Acts', words: ['Ascension', 'Apostles', 'Jerusalem', 'Kingdom', 'Pentecost', 'Baptized', 'Forgiveness', 'Holy Spirit', 'Blasphemy', 'Prayer', 'Gentiles', 'Salvation', 'Paul', 'Earthquake', 'Household', 'Roman Citizen', 'Sovereign', 'Judgment', 'Resurrection', 'Centurion'] },
+    ];
     const isLetter = ch => /[\p{L}\p{N}]/u.test(ch);
 
     const defaultState = () => ({
@@ -727,6 +736,16 @@
       reader.readAsText(file);
     });
     document.getElementById('clearWords').addEventListener('click', () => { wordsBox.value = ''; loadedNote = ''; renderSummary(); wordsBox.focus(); });
+    const presetSel = document.getElementById('presetSel');
+    WORD_LISTS.forEach((l, i) => { const o = document.createElement('option'); o.value = i; o.textContent = `${l.name} (${l.words.length})`; presetSel.appendChild(o); });
+    presetSel.addEventListener('change', () => {
+      const list = WORD_LISTS[+presetSel.value];
+      presetSel.value = '';
+      if (!list) return;
+      wordsBox.value = list.words.join('\n');
+      loadedNote = `Loaded the built-in list “${list.name}”.`;
+      renderSummary();
+    });
 
     function openSetup() {
       wordsBox.value = state.words.join('\n');

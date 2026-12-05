@@ -158,8 +158,9 @@ are shown in place rather than mixed in. Long phrases shrink to fit the screen.
 
 ### Setup options
 
-- **Words.** Type one word or phrase per line, or click **Load CSV file…**
-  to fill the list from a file. The file's first column is used, or every cell
+- **Words.** Type one word or phrase per line, pick a built-in list such as
+  "Various words from Acts" from the **Built-in lists…** menu, or click
+  **Load CSV file…** to fill the list from a file. The file's first column is used, or every cell
   if the file is a single row. Commas, semicolons and tabs all work as
   separators. Check the list after loading and delete a heading row if there is
   one. Duplicates are skipped.
@@ -226,8 +227,8 @@ opened from, or "Not saved to a file yet".
 
 ### Setup options
 
-- **Words.** One word or phrase per line, or **Load CSV file…** as in Word
-  Scramble. Spaces and punctuation are left out of the grid, so "Noah's Ark"
+- **Words.** One word or phrase per line, a built-in list from the
+  **Built-in lists…** menu, or **Load CSV file…** as in Word Scramble. Spaces and punctuation are left out of the grid, so "Noah's Ark"
   is hidden as NOAHSARK. Words need at least two letters and at most 25;
   duplicates are skipped. Up to 40 words.
 - **Difficulty.** Easy is a 10×10 grid, Medium 15×15 and Hard 20×20.

@@ -247,12 +247,13 @@
       <h3>Words</h3>
       <textarea id="wordsBox" spellcheck="false" placeholder="One word or phrase per line, for example:&#10;Bethlehem&#10;Noah's Ark&#10;Disciples"></textarea>
       <div class="row" style="margin-top:8px">
+        <select id="presetSel" title="Fill the list with a built-in word list"><option value="">Built-in lists…</option></select>
         <button type="button" id="loadCsv">Load CSV file…</button>
         <button type="button" id="clearWords">Clear list</button>
         <input type="file" id="fileInput" accept=".csv,.txt,text/csv,text/plain">
       </div>
       <p class="summary" id="summary"></p>
-      <p class="help">Type one word or phrase per line. Spaces and punctuation are left out of the grid, so “Noah's Ark” is hidden as NOAHSARK. A CSV file replaces the list with the words in its first column, or every cell if the file is a single row.</p>
+      <p class="help">Type one word or phrase per line. Spaces and punctuation are left out of the grid, so “Noah's Ark” is hidden as NOAHSARK. A CSV file replaces the list with the words in its first column, or every cell if the file is a single row. Built-in lists fill the box too; you can edit the words after picking one.</p>
 
       <p class="help">Have a saved puzzle file? Close this and use <strong>Puzzle file…</strong> in the top bar instead, so you get the exact grid that was saved.</p>
 
@@ -355,6 +356,10 @@
     const MAX_SIZE = 25;      // grid limit, so letters print a comfortable size on one page
     const $ = id => document.getElementById(id);
     const SAMPLE = ['Bethlehem', 'Disciples', 'Moses', 'Noah', 'Prayer', 'Shepherd', 'Faith', 'Angel', 'Manger', 'Jesus'];
+    // Built-in word lists offered in Setup. Add one as { name, words } to show it in the list.
+    const WORD_LISTS = [
+      { name: 'Various words from Acts', words: ['Ascension', 'Apostles', 'Jerusalem', 'Kingdom', 'Pentecost', 'Baptized', 'Forgiveness', 'Holy Spirit', 'Blasphemy', 'Prayer', 'Gentiles', 'Salvation', 'Paul', 'Earthquake', 'Household', 'Roman Citizen', 'Sovereign', 'Judgment', 'Resurrection', 'Centurion'] },
+    ];
     const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     const ALL_DIRS = [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]];
     const HUES = [215, 355, 130, 40, 280, 180, 320, 20, 95, 250, 160, 60];
@@ -1012,6 +1017,16 @@
       reader.readAsText(file);
     });
     document.getElementById('clearWords').addEventListener('click', () => { wordsBox.value = ''; loadedNote = ''; renderSummary(); wordsBox.focus(); });
+    const presetSel = document.getElementById('presetSel');
+    WORD_LISTS.forEach((l, i) => { const o = document.createElement('option'); o.value = i; o.textContent = `${l.name} (${l.words.length})`; presetSel.appendChild(o); });
+    presetSel.addEventListener('change', () => {
+      const list = WORD_LISTS[+presetSel.value];
+      presetSel.value = '';
+      if (!list) return;
+      wordsBox.value = list.words.join('\n');
+      loadedNote = `Loaded the built-in list “${list.name}”.`;
+      renderSummary();
+    });
 
     function openSetup() {
       wordsBox.value = state.words.join('\n');
