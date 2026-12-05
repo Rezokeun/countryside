@@ -26,7 +26,7 @@ There are three kinds of page:
 | `scramble.html` | Word Scramble review game (see below) |
 | `wordsearch.html` | Word Search maker and game (see below) |
 | `wordbank.html` | Word Bank: choose vocabulary by lesson, download or copy the words for Word Scramble, Word Search or Bingo, print a teacher reference with clues; a teacher prep tool, not shown to kids (`acts-words.html` redirects here) |
-| `bingo.html` | Bingo card creator and printer, with ready-made Acts sets |
+| `bingo.html` | Bingo card creator and printer, with ready-made Acts games |
 | `sundayschool_colorpicker.html` | Color Picker game with four colors |
 | `sundayschool_colorpicker6.html` | Color Picker game with six colors (not linked from the home page; open it by its address) |
 | `ding.mp3`, `jeopardy.mp3` | Sounds used by the games |
@@ -296,24 +296,25 @@ read-aloud clue, grouped by lesson.
 ## Bingo Card Creator
 
 Build 5×5 or 6×6 bingo cards from words or images and print as many unique
-cards as you need.
+cards as you need. A **game** is the collection of squares, with optional
+questions, that the cards are printed from.
 
-- Create a named set, then fill the squares by typing, pasting a list of
+- Create a named game, then fill the squares by typing, pasting a list of
   words one per line, or adding images with captions.
-- **Presets** are ready-made sets, currently "Acts 1-9 Review" in 5×5 and
-  6×6. Opening one loads a copy into the editor; press **Save set** to keep
-  it with your saved sets. If the set you are editing has unsaved changes,
-  opening a preset, a saved set, **New blank set** or an import asks first,
-  with Save and continue, Continue without saving, or Cancel. An unnamed set
-  can be named right in that dialog so it can be saved. Every preset square carries a lesson, a question
-  to read aloud and its answer.
-- **Print teacher guide** prints a checklist of the set's squares in order,
+- **Ready-made games**, currently "Acts 1-9 Review" in 5×5 and 6×6, come
+  with every square's lesson, question to read aloud and answer. Opening one
+  loads a copy into the editor; press **Save game** to keep it with your saved
+  games. If the game you are editing has unsaved changes, opening a ready-made
+  game, a saved game, **New blank game** or an import asks first, with Save
+  and continue, Continue without saving, or Cancel. An unnamed game can be
+  named right in that dialog so it can be saved.
+- **Print teacher guide** prints a checklist of the game's squares in order,
   with a tick box, the square (pictures shown as small icons), the lesson,
-  the question and the answer, for the caller to read from. A set without
+  the question and the answer, for the caller to read from. A game without
   questions prints as a plain call list. Tick **Show question and answer
   boxes** in the editor to add or change questions on any square; they are
-  kept with saved and exported sets.
-- Sets are saved in the browser. **Export file** downloads a set, images
+  kept with saved and exported games.
+- Games are saved in the browser. **Export game** downloads one, images
   included, as a `.bingo.json` file you can back up or import on another
   computer with **Import file**.
 - **Shuffle card** previews a random layout. **Print cards** prints the

@@ -64,7 +64,7 @@
   label.inline { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; }
   .hint { color: var(--muted); font-size: .82rem; margin: 4px 0 12px; }
 
-  /* Sets list */
+  /* Games list */
   #setList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   #setList li {
     display: flex; align-items: center; gap: 8px; padding: 8px 10px;
@@ -169,23 +169,23 @@
 <main>
   <!-- Library -->
   <section id="libSec">
-    <h2>Saved sets</h2>
+    <h2>Saved games</h2>
     <div class="row">
-      <button class="primary" id="newBtn" title="Start an empty set in the editor">New blank set</button>
+      <button class="primary" id="newBtn" title="Start an empty game in the editor">New blank game</button>
       <label class="filebtn">Import file<input type="file" id="importFile" accept=".json,application/json"></label>
     </div>
     <ul id="setList"></ul>
-    <p class="hint" id="libHint">Sets are saved in this browser. Export (⤓) downloads a set as a .bingo.json file with its images included, so you can back it up or import it on another device.</p>
-    <h2 style="margin-top:20px">Presets</h2>
+    <p class="hint" id="libHint">Games are saved in this browser. Export (⤓) downloads a game as a .bingo.json file with its images included, so you can back it up or import it on another device.</p>
+    <h2 style="margin-top:20px">Ready-made games</h2>
     <ul id="presetList"></ul>
-    <p class="hint" style="margin-bottom:0">Ready-made sets. Opening one loads a copy into the editor; press Save set to keep it with your saved sets.</p>
+    <p class="hint" style="margin-bottom:0">Opening one loads a copy into the editor; press Save game to keep it with your saved games.</p>
   </section>
 
   <!-- Editor -->
   <section id="editSec">
-    <h2>Edit set</h2>
+    <h2>Edit game</h2>
     <div class="row">
-      <input type="text" id="setName" placeholder="Set name (e.g. Bible Heroes)">
+      <input type="text" id="setName" placeholder="Game name (e.g. Bible Heroes)">
     </div>
     <div class="row">
       <span>Grid:</span>
@@ -194,8 +194,8 @@
       <label class="inline" id="freeWrap"><input type="checkbox" id="freeSpace"> Free center space</label>
     </div>
     <div class="row">
-      <button class="primary" id="saveBtn">Save set</button>
-      <button id="exportBtn" title="Download this set, images included, as a .bingo.json file">Export file</button>
+      <button class="primary" id="saveBtn">Save game</button>
+      <button id="exportBtn" title="Download this game, images included, as a .bingo.json file">Export game</button>
       <button id="clearBtn">Clear all squares</button>
       <span id="status" class="hint" style="margin:0"></span>
     </div>
@@ -239,9 +239,9 @@
 
 <div id="replaceDlg" class="modal" hidden role="dialog" aria-labelledby="replaceTitle">
   <div class="panel">
-    <h2 id="replaceTitle">Replace the set you are editing?</h2>
+    <h2 id="replaceTitle">Replace the game you are editing?</h2>
     <p id="replaceMsg"></p>
-    <label id="replaceNameWrap" hidden style="display:block; margin:-6px 0 16px">Name for this set
+    <label id="replaceNameWrap" hidden style="display:block; margin:-6px 0 16px">Name for this game
       <input type="text" id="replaceName" placeholder="e.g. Bible Heroes" style="display:block; width:100%; margin-top:6px; font:inherit; padding:8px 10px; border:1px solid var(--border); border-radius:7px; background:var(--bg); color:var(--text)">
     </label>
     <div class="actions">
@@ -260,7 +260,7 @@
 
   // ---------- state ----------
   let sets = loadSets();
-  let current = null;        // the set being edited
+  let current = null;        // the game being edited
   let order = null;          // current shuffled order of cell indexes (null = original)
 
   function loadSets() {
@@ -293,7 +293,7 @@
     const ul = $('setList');
     ul.innerHTML = '';
     if (!sets.length) {
-      ul.innerHTML = '<li style="cursor:default;color:var(--muted)">No saved sets yet.</li>';
+      ul.innerHTML = '<li style="cursor:default;color:var(--muted)">No saved games yet.</li>';
       return;
     }
     [...sets].sort((a, b) => b.updatedAt - a.updatedAt).forEach(s => {
@@ -305,7 +305,7 @@
       li.addEventListener('click', e => {
         if (e.target.tagName === 'BUTTON') return;
         if (current && current.id === s.id && !unsavedWork()) return;
-        guardUnsaved('open that set', () => openSet(structuredClone(s)));
+        guardUnsaved('open that game', () => openSet(structuredClone(s)));
       });
       li.querySelector('.exp').addEventListener('click', () => downloadSet(s));
       li.querySelector('.danger').addEventListener('click', () => {
@@ -333,7 +333,7 @@
     "silver-gold": `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="320" height="320" viewBox="0 0 84 84"><path fill-rule="nonzero" fill="rgb(87.84%, 87.84%, 87.84%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 50.00 78.00 C 50.00 81.86 41.94 84.99 32.00 84.99 C 22.05 84.99 13.99 81.86 13.99 78.00 C 13.99 74.13 22.05 70.99 32.00 70.99 C 41.94 70.99 50.00 74.13 50.00 78.00 Z M 50.00 78.00 " transform="matrix(0.82, 0, 0, 0.82, 1.13, 1.05)"/><path fill-rule="nonzero" fill="rgb(87.84%, 87.84%, 87.84%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 50.00 70.00 C 50.00 73.86 41.94 77.00 32.00 77.00 C 22.05 77.00 13.99 73.86 13.99 70.00 C 13.99 66.13 22.05 62.99 32.00 62.99 C 41.94 62.99 50.00 66.13 50.00 70.00 Z M 50.00 70.00 " transform="matrix(0.82, 0, 0, 0.82, 1.13, 1.05)"/><path fill-rule="nonzero" fill="rgb(87.84%, 87.84%, 87.84%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 50.00 61.99 C 50.00 65.86 41.94 69.00 32.00 69.00 C 22.05 69.00 13.99 65.86 13.99 61.99 C 13.99 58.13 22.05 55.00 32.00 55.00 C 41.94 55.00 50.00 58.13 50.00 61.99 Z M 50.00 61.99 " transform="matrix(0.82, 0, 0, 0.82, 1.13, 1.05)"/><path fill-rule="nonzero" fill="rgb(87.84%, 87.84%, 87.84%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 50.00 54.00 C 50.00 57.86 41.94 60.99 32.00 60.99 C 22.05 60.99 13.99 57.86 13.99 54.00 C 13.99 50.13 22.05 47.00 32.00 47.00 C 41.94 47.00 50.00 50.13 50.00 54.00 Z M 50.00 54.00 " transform="matrix(0.82, 0, 0, 0.82, 1.13, 1.05)"/><path fill-rule="nonzero" fill="rgb(100%, 81.56%, 29.01%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 86.00 78.00 C 86.00 81.86 77.94 84.99 68.00 84.99 C 58.05 84.99 50.00 81.86 50.00 78.00 C 50.00 74.13 58.05 70.99 68.00 70.99 C 77.94 70.99 86.00 74.13 86.00 78.00 Z M 86.00 78.00 " transform="matrix(0.82, 0, 0, 0.82, 1.13, 1.05)"/><path fill-rule="nonzero" fill="rgb(100%, 81.56%, 29.01%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 86.00 70.00 C 86.00 73.86 77.94 77.00 68.00 77.00 C 58.05 77.00 50.00 73.86 50.00 70.00 C 50.00 66.13 58.05 62.99 68.00 62.99 C 77.94 62.99 86.00 66.13 86.00 70.00 Z M 86.00 70.00 " transform="matrix(0.82, 0, 0, 0.82, 1.13, 1.05)"/><path fill-rule="nonzero" fill="rgb(100%, 81.56%, 29.01%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 86.00 61.99 C 86.00 65.86 77.94 69.00 68.00 69.00 C 58.05 69.00 50.00 65.86 50.00 61.99 C 50.00 58.13 58.05 55.00 68.00 55.00 C 77.94 55.00 86.00 58.13 86.00 61.99 Z M 86.00 61.99 " transform="matrix(0.82, 0, 0, 0.82, 1.13, 1.05)"/><path fill-rule="nonzero" fill="rgb(100%, 81.56%, 29.01%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 86.00 54.00 C 86.00 57.86 77.94 60.99 68.00 60.99 C 58.05 60.99 50.00 57.86 50.00 54.00 C 50.00 50.13 58.05 47.00 68.00 47.00 C 77.94 47.00 86.00 50.13 86.00 54.00 Z M 86.00 54.00 " transform="matrix(0.82, 0, 0, 0.82, 1.13, 1.05)"/><path fill-rule="nonzero" fill="rgb(100%, 81.56%, 29.01%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 86.00 46.00 C 86.00 49.86 77.94 52.99 68.00 52.99 C 58.05 52.99 50.00 49.86 50.00 46.00 C 50.00 42.13 58.05 38.99 68.00 38.99 C 77.94 38.99 86.00 42.13 86.00 46.00 Z M 86.00 46.00 " transform="matrix(0.82, 0, 0, 0.82, 1.13, 1.05)"/></svg>`,
     "stones": `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="320" height="320" viewBox="0 0 84 84"><path fill-rule="nonzero" fill="rgb(65.88%, 65.88%, 65.88%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 48.00 75.99 C 48.00 82.62 39.94 88.00 30.00 88.00 C 20.05 88.00 12.00 82.62 12.00 75.99 C 12.00 69.37 20.05 64.00 30.00 64.00 C 39.94 64.00 48.00 69.37 48.00 75.99 Z M 48.00 75.99 " transform="matrix(0.82, 0, 0, 0.82, 1.75, 0.69)"/><path fill-rule="nonzero" fill="rgb(60.39%, 60.39%, 60.39%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 87.99 75.99 C 87.99 83.18 79.04 88.99 67.99 88.99 C 56.95 88.99 48.00 83.18 48.00 75.99 C 48.00 68.82 56.95 62.99 67.99 62.99 C 79.04 62.99 87.99 68.82 87.99 75.99 Z M 87.99 75.99 " transform="matrix(0.82, 0, 0, 0.82, 1.75, 0.69)"/><path fill-rule="nonzero" fill="rgb(72.15%, 72.15%, 72.15%)" fill-opacity="1" d="M 54.30 64.74 C 54.30 69.28 49.15 72.95 42.80 72.95 C 36.46 72.95 31.31 69.28 31.31 64.74 C 31.31 60.21 36.46 56.53 42.80 56.53 C 49.15 56.53 54.30 60.21 54.30 64.74 Z M 54.30 64.74 "/><path fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 63.99 78.00 C 63.99 83.52 57.73 88.00 49.99 88.00 C 42.26 88.00 35.99 83.52 35.99 78.00 C 35.99 72.47 42.26 68.00 49.99 68.00 C 57.73 68.00 63.99 72.47 63.99 78.00 Z M 63.99 78.00 " transform="matrix(0.82, 0, 0, 0.82, 1.75, 0.69)"/><path fill-rule="nonzero" fill="rgb(76.07%, 76.07%, 76.07%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 58.99 56.00 C 58.99 62.62 51.38 68.00 41.99 68.00 C 32.61 68.00 25.00 62.62 25.00 56.00 C 25.00 49.37 32.61 43.99 41.99 43.99 C 51.38 43.99 58.99 49.37 58.99 56.00 Z M 58.99 56.00 " transform="matrix(0.82, 0, 0, 0.82, 1.75, 0.69)"/><path fill-rule="nonzero" fill="rgb(56.07%, 56.07%, 56.07%)" fill-opacity="1" d="M 64.98 45.03 C 64.98 49.57 60.19 53.25 54.30 53.25 C 48.41 53.25 43.62 49.57 43.62 45.03 C 43.62 40.50 48.41 36.82 54.30 36.82 C 60.19 36.82 64.98 40.50 64.98 45.03 Z M 64.98 45.03 "/><path fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 77.00 54.00 C 77.00 59.52 71.17 64.00 63.99 64.00 C 56.82 64.00 50.99 59.52 50.99 54.00 C 50.99 48.47 56.82 43.99 63.99 43.99 C 71.17 43.99 77.00 48.47 77.00 54.00 Z M 77.00 54.00 " transform="matrix(0.82, 0, 0, 0.82, 1.75, 0.69)"/><path fill-rule="nonzero" fill="rgb(69.02%, 69.02%, 69.02%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 67.00 36.00 C 67.00 42.07 60.28 47.00 52.00 47.00 C 43.71 47.00 36.99 42.07 36.99 36.00 C 36.99 29.92 43.71 24.99 52.00 24.99 C 60.28 24.99 67.00 29.92 67.00 36.00 Z M 67.00 36.00 " transform="matrix(0.82, 0, 0, 0.82, 1.75, 0.69)"/></svg>`,
   };
-  // Teacher guide questions for the built-in sets, keyed by the square as written in PRESETS.
+  // Teacher guide questions for the built-in games, keyed by the square as written in PRESETS.
   // Picture squares get a label, since the card shows only the picture. Lesson numbers follow the Acts lessons.
   const PRESET_QUESTIONS = {
     "Holy Spirit": { lesson: "25 · Acts 1", q: "Who did Jesus promise would come and give the apostles power to tell about Him?", a: "The Holy Spirit" },
@@ -396,10 +396,10 @@
       const li = document.createElement('li');
       const b = document.createElement('button');
       b.type = 'button';
-      b.title = 'Open a copy of this preset in the editor';
+      b.title = 'Open a copy of this ready-made game in the editor';
       b.innerHTML = `<span class="name"></span><span class="meta">${p.size}×${p.size}</span>`;
       b.querySelector('.name').textContent = p.name;
-      b.addEventListener('click', () => guardUnsaved('load the preset', () => { openSet(presetSet(p)); setStatus('Preset loaded. Save set to keep it.'); }));
+      b.addEventListener('click', () => guardUnsaved('load the ready-made game', () => { openSet(presetSet(p)); setStatus('Ready-made game loaded. Save game to keep it.'); }));
       li.appendChild(b);
       $('presetList').appendChild(li);
     });
@@ -490,7 +490,7 @@
     el.textContent = c.image ? '' : 'no image';
   }
 
-  // Resize images so a full set fits comfortably in browser storage.
+  // Resize images so a full game fits comfortably in browser storage.
   function fileToDataUrl(file, max = 320) {
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -583,7 +583,7 @@
   }
 
   // ---------- wiring ----------
-  $('newBtn').addEventListener('click', () => guardUnsaved('start a new set', () => openSet(blankSet())));
+  $('newBtn').addEventListener('click', () => guardUnsaved('start a new game', () => openSet(blankSet())));
 
   $('setName').addEventListener('input', () => { current.name = $('setName').value; renderCard(); });
   document.querySelectorAll('input[name=size]').forEach(r =>
@@ -591,7 +591,7 @@
   $('freeSpace').addEventListener('change', () => { current.freeSpace = $('freeSpace').checked; renderCard(); });
 
   function saveCurrent() {
-    if (!current.name.trim()) { $('setName').focus(); setStatus('Give the set a name first.'); return false; }
+    if (!current.name.trim()) { $('setName').focus(); setStatus('Give the game a name first.'); return false; }
     current.updatedAt = Date.now();
     const i = sets.findIndex(s => s.id === current.id);
     const snapshot = structuredClone(current);
@@ -616,7 +616,7 @@
     if (!unsavedWork()) { go(); return; }
     pendingGo = go;
     const name = current.name.trim();
-    $('replaceMsg').textContent = `To ${what}, the set you are editing${name ? ` (“${name}”)` : ''} will be replaced, and it has changes that are not saved. Save it first if you want to keep it.`
+    $('replaceMsg').textContent = `To ${what}, the game you are editing${name ? ` (“${name}”)` : ''} will be replaced, and it has changes that are not saved. Save it first if you want to keep it.`
       + (name ? '' : ' It has no name yet; give it one here to save it.');
     $('replaceNameWrap').hidden = !!name;
     $('replaceName').value = '';
@@ -639,7 +639,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('replaceDlg').hidden) closeReplace(); });
 
   $('clearBtn').addEventListener('click', () => {
-    if (!confirm('Clear every square in this set, including any questions and answers?')) return;
+    if (!confirm('Clear every square in this game, including any questions and answers?')) return;
     current.cells = current.cells.map(() => ({ text: '', image: null }));
     delete current.note;
     order = null;
@@ -650,7 +650,7 @@
     const blob = new Blob([JSON.stringify(s, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = (s.name || 'bingo-set').replace(/[^\w\- ]+/g, '').trim() + '.bingo.json';
+    a.download = (s.name || 'bingo-game').replace(/[^\w\- ]+/g, '').trim() + '.bingo.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
@@ -673,9 +673,9 @@
       });
       if (typeof s.note !== 'string') delete s.note;
       sets.push(s);
-      if (persistSets()) { renderLibrary(); guardUnsaved('open the imported set', () => { openSet(structuredClone(s)); setStatus('Imported ✓'); }); }
+      if (persistSets()) { renderLibrary(); guardUnsaved('open the imported game', () => { openSet(structuredClone(s)); setStatus('Imported ✓'); }); }
     } catch {
-      alert('That file is not a valid bingo set.');
+      alert('That file is not a valid bingo game.');
     }
   });
 
@@ -739,7 +739,7 @@
       fitCardText(card);
     }
   }
-  // Teacher guide: every filled square in set order with its question and answer. Without questions it is a plain call list.
+  // Teacher guide: every filled square in game order with its question and answer. Without questions it is a plain call list.
   function buildGuideSheet() {
     const wrap = $('printSheets');
     wrap.innerHTML = '';
