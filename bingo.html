@@ -89,6 +89,9 @@
     height: 70px; border-radius: 5px; background: var(--thumb) center/contain no-repeat;
     display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: .75rem;
   }
+  .cell-edit .qa { display: none; flex-direction: column; gap: 4px; }
+  #cells.show-qa .cell-edit .qa { display: flex; }
+  .cell-edit .qa input { font-size: .8rem; padding: 4px 6px; }
   .cell-edit .tools { display: flex; gap: 4px; }
   .cell-edit .tools .filebtn, .cell-edit .tools button { padding: 3px 7px; font-size: .78rem; flex: 1; text-align: center; }
 
@@ -119,6 +122,21 @@
 
   @media (max-width: 1100px) { main { grid-template-columns: 240px 1fr; } #previewSec { grid-column: 1 / -1; } }
   @media (max-width: 720px) { main { grid-template-columns: 1fr; } }
+
+  /* Teacher guide: a checklist of squares with question and answer, printed instead of cards. */
+  .sheet.guide { display: block; width: auto; max-width: 180mm; margin: 0 auto; color: #000; }
+  .guide h1 { font-size: 16pt; margin: 0 0 2mm; }
+  .guide .gnote { font-size: 9.5pt; color: #333; margin: 0 0 4mm; }
+  .guide table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  .guide th, .guide td { border: 1px solid #999; padding: 1.6mm 2mm; vertical-align: middle; text-align: left; }
+  .guide th { background: #e8ecf5; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .guide tr { break-inside: avoid; page-break-inside: avoid; }
+  .guide thead { display: table-header-group; }
+  .guide .box { width: 7mm; text-align: center; font-size: 12pt; }
+  .guide .n { width: 6mm; color: #555; text-align: right; }
+  .guide .sq { font-weight: 700; white-space: nowrap; }
+  .guide .sq img { width: 6mm; height: 6mm; vertical-align: middle; margin-right: 1.5mm; }
+  .guide .les { white-space: nowrap; color: #333; font-size: 9pt; }
 
   @media print {
     @page { margin: 12mm; }
@@ -184,7 +202,10 @@
       </div>
     </details>
 
-    <div id="cells" style="margin-top:12px"></div>
+    <div class="row" style="margin-top:12px">
+      <label class="inline"><input type="checkbox" id="showQa"> Show question and answer boxes (for the teacher guide)</label>
+    </div>
+    <div id="cells" style="margin-top:8px"></div>
   </section>
 
   <!-- Preview -->
@@ -198,6 +219,7 @@
         <input type="number" id="copies" min="1" max="200" value="1">
       </label>
       <button class="primary" id="printBtn">Print cards</button>
+      <button id="guideBtn" title="Prints a checklist of every square with its question and answer, in order, for the caller">Print teacher guide</button>
     </div>
     <p class="hint no-print">Each printed card gets its own random layout, one card per page.</p>
     <p id="cardTitle" class="btitle"></p>
@@ -286,16 +308,62 @@
     "silver-gold": `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="320" height="320" viewBox="0 0 84 84"><path fill-rule="nonzero" fill="rgb(87.84%, 87.84%, 87.84%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 50.00 78.00 C 50.00 81.86 41.94 84.99 32.00 84.99 C 22.05 84.99 13.99 81.86 13.99 78.00 C 13.99 74.13 22.05 70.99 32.00 70.99 C 41.94 70.99 50.00 74.13 50.00 78.00 Z M 50.00 78.00 " transform="matrix(0.82, 0, 0, 0.82, 1.13, 1.05)"/><path fill-rule="nonzero" fill="rgb(87.84%, 87.84%, 87.84%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 50.00 70.00 C 50.00 73.86 41.94 77.00 32.00 77.00 C 22.05 77.00 13.99 73.86 13.99 70.00 C 13.99 66.13 22.05 62.99 32.00 62.99 C 41.94 62.99 50.00 66.13 50.00 70.00 Z M 50.00 70.00 " transform="matrix(0.82, 0, 0, 0.82, 1.13, 1.05)"/><path fill-rule="nonzero" fill="rgb(87.84%, 87.84%, 87.84%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 50.00 61.99 C 50.00 65.86 41.94 69.00 32.00 69.00 C 22.05 69.00 13.99 65.86 13.99 61.99 C 13.99 58.13 22.05 55.00 32.00 55.00 C 41.94 55.00 50.00 58.13 50.00 61.99 Z M 50.00 61.99 " transform="matrix(0.82, 0, 0, 0.82, 1.13, 1.05)"/><path fill-rule="nonzero" fill="rgb(87.84%, 87.84%, 87.84%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 50.00 54.00 C 50.00 57.86 41.94 60.99 32.00 60.99 C 22.05 60.99 13.99 57.86 13.99 54.00 C 13.99 50.13 22.05 47.00 32.00 47.00 C 41.94 47.00 50.00 50.13 50.00 54.00 Z M 50.00 54.00 " transform="matrix(0.82, 0, 0, 0.82, 1.13, 1.05)"/><path fill-rule="nonzero" fill="rgb(100%, 81.56%, 29.01%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 86.00 78.00 C 86.00 81.86 77.94 84.99 68.00 84.99 C 58.05 84.99 50.00 81.86 50.00 78.00 C 50.00 74.13 58.05 70.99 68.00 70.99 C 77.94 70.99 86.00 74.13 86.00 78.00 Z M 86.00 78.00 " transform="matrix(0.82, 0, 0, 0.82, 1.13, 1.05)"/><path fill-rule="nonzero" fill="rgb(100%, 81.56%, 29.01%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 86.00 70.00 C 86.00 73.86 77.94 77.00 68.00 77.00 C 58.05 77.00 50.00 73.86 50.00 70.00 C 50.00 66.13 58.05 62.99 68.00 62.99 C 77.94 62.99 86.00 66.13 86.00 70.00 Z M 86.00 70.00 " transform="matrix(0.82, 0, 0, 0.82, 1.13, 1.05)"/><path fill-rule="nonzero" fill="rgb(100%, 81.56%, 29.01%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 86.00 61.99 C 86.00 65.86 77.94 69.00 68.00 69.00 C 58.05 69.00 50.00 65.86 50.00 61.99 C 50.00 58.13 58.05 55.00 68.00 55.00 C 77.94 55.00 86.00 58.13 86.00 61.99 Z M 86.00 61.99 " transform="matrix(0.82, 0, 0, 0.82, 1.13, 1.05)"/><path fill-rule="nonzero" fill="rgb(100%, 81.56%, 29.01%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 86.00 54.00 C 86.00 57.86 77.94 60.99 68.00 60.99 C 58.05 60.99 50.00 57.86 50.00 54.00 C 50.00 50.13 58.05 47.00 68.00 47.00 C 77.94 47.00 86.00 50.13 86.00 54.00 Z M 86.00 54.00 " transform="matrix(0.82, 0, 0, 0.82, 1.13, 1.05)"/><path fill-rule="nonzero" fill="rgb(100%, 81.56%, 29.01%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 86.00 46.00 C 86.00 49.86 77.94 52.99 68.00 52.99 C 58.05 52.99 50.00 49.86 50.00 46.00 C 50.00 42.13 58.05 38.99 68.00 38.99 C 77.94 38.99 86.00 42.13 86.00 46.00 Z M 86.00 46.00 " transform="matrix(0.82, 0, 0, 0.82, 1.13, 1.05)"/></svg>`,
     "stones": `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="320" height="320" viewBox="0 0 84 84"><path fill-rule="nonzero" fill="rgb(65.88%, 65.88%, 65.88%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 48.00 75.99 C 48.00 82.62 39.94 88.00 30.00 88.00 C 20.05 88.00 12.00 82.62 12.00 75.99 C 12.00 69.37 20.05 64.00 30.00 64.00 C 39.94 64.00 48.00 69.37 48.00 75.99 Z M 48.00 75.99 " transform="matrix(0.82, 0, 0, 0.82, 1.75, 0.69)"/><path fill-rule="nonzero" fill="rgb(60.39%, 60.39%, 60.39%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 87.99 75.99 C 87.99 83.18 79.04 88.99 67.99 88.99 C 56.95 88.99 48.00 83.18 48.00 75.99 C 48.00 68.82 56.95 62.99 67.99 62.99 C 79.04 62.99 87.99 68.82 87.99 75.99 Z M 87.99 75.99 " transform="matrix(0.82, 0, 0, 0.82, 1.75, 0.69)"/><path fill-rule="nonzero" fill="rgb(72.15%, 72.15%, 72.15%)" fill-opacity="1" d="M 54.30 64.74 C 54.30 69.28 49.15 72.95 42.80 72.95 C 36.46 72.95 31.31 69.28 31.31 64.74 C 31.31 60.21 36.46 56.53 42.80 56.53 C 49.15 56.53 54.30 60.21 54.30 64.74 Z M 54.30 64.74 "/><path fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 63.99 78.00 C 63.99 83.52 57.73 88.00 49.99 88.00 C 42.26 88.00 35.99 83.52 35.99 78.00 C 35.99 72.47 42.26 68.00 49.99 68.00 C 57.73 68.00 63.99 72.47 63.99 78.00 Z M 63.99 78.00 " transform="matrix(0.82, 0, 0, 0.82, 1.75, 0.69)"/><path fill-rule="nonzero" fill="rgb(76.07%, 76.07%, 76.07%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 58.99 56.00 C 58.99 62.62 51.38 68.00 41.99 68.00 C 32.61 68.00 25.00 62.62 25.00 56.00 C 25.00 49.37 32.61 43.99 41.99 43.99 C 51.38 43.99 58.99 49.37 58.99 56.00 Z M 58.99 56.00 " transform="matrix(0.82, 0, 0, 0.82, 1.75, 0.69)"/><path fill-rule="nonzero" fill="rgb(56.07%, 56.07%, 56.07%)" fill-opacity="1" d="M 64.98 45.03 C 64.98 49.57 60.19 53.25 54.30 53.25 C 48.41 53.25 43.62 49.57 43.62 45.03 C 43.62 40.50 48.41 36.82 54.30 36.82 C 60.19 36.82 64.98 40.50 64.98 45.03 Z M 64.98 45.03 "/><path fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 77.00 54.00 C 77.00 59.52 71.17 64.00 63.99 64.00 C 56.82 64.00 50.99 59.52 50.99 54.00 C 50.99 48.47 56.82 43.99 63.99 43.99 C 71.17 43.99 77.00 48.47 77.00 54.00 Z M 77.00 54.00 " transform="matrix(0.82, 0, 0, 0.82, 1.75, 0.69)"/><path fill-rule="nonzero" fill="rgb(69.02%, 69.02%, 69.02%)" fill-opacity="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(13.33%, 13.33%, 13.33%)" stroke-opacity="1" stroke-miterlimit="10" d="M 67.00 36.00 C 67.00 42.07 60.28 47.00 52.00 47.00 C 43.71 47.00 36.99 42.07 36.99 36.00 C 36.99 29.92 43.71 24.99 52.00 24.99 C 60.28 24.99 67.00 29.92 67.00 36.00 Z M 67.00 36.00 " transform="matrix(0.82, 0, 0, 0.82, 1.75, 0.69)"/></svg>`,
   };
+  // Teacher guide questions for the built-in sets, keyed by the square as written in PRESETS.
+  // Picture squares get a label, since the card shows only the picture. Lesson numbers follow the Acts lessons.
+  const PRESET_QUESTIONS = {
+    "Holy Spirit": { lesson: "25 · Acts 1", q: "Who did Jesus promise would come and give the apostles power to tell about Him?", a: "The Holy Spirit" },
+    "@cloud": { label: "Cloud", lesson: "25 · Acts 1", q: "When Jesus went up into heaven, what hid Him from the apostles' sight?", a: "A cloud" },
+    "40 Days": { lesson: "25 · Acts 1", q: "After Jesus rose from the dead, how many days did He keep appearing to His disciples?", a: "40 days" },
+    "Witnesses": { lesson: "25 · Acts 1", q: "Jesus said, \"You will be My ___\" — people who tell others the truth about Him.", a: "Witnesses" },
+    "Ends of the Earth": { lesson: "25 · Acts 1", q: "Jesus said to tell about Him in Jerusalem, Judea, Samaria, and all the way to where?", a: "The ends of the earth (Acts 1:8)" },
+    "Pentecost": { lesson: "26 · Acts 2", q: "What was the name of the special day when the Holy Spirit came?", a: "Pentecost (50 days after Passover)" },
+    "Rushing Wind": { lesson: "26 · Acts 2", q: "What did it sound like when the Holy Spirit filled the house?", a: "A mighty rushing wind" },
+    "@fire": { label: "Tongues of Fire", lesson: "26 · Acts 2", q: "What appeared and rested on each of the disciples?", a: "Tongues of fire" },
+    "@languages": { label: "Many Languages", lesson: "26 · Acts 2", q: "What amazing thing could the disciples suddenly do so that visitors from every nation understood them?", a: "Speak in many languages they had never learned" },
+    "Three Thousand": { lesson: "26 · Acts 2", q: "About how many people believed and were baptized on the day Peter preached at Pentecost?", a: "About 3,000" },
+    "Lame Man": { lesson: "27 · Acts 3", q: "Who did Peter and John meet begging at the temple gate and heal in Jesus' name?", a: "The lame (crippled) man" },
+    "@silver-gold": { label: "Silver and Gold", lesson: "27 · Acts 3", q: "Peter told the beggar, \"I have no ___ and ___, but what I have I give you.\"", a: "Silver and gold" },
+    "Author of Life": { lesson: "27 · Acts 3", q: "In his sermon, Peter called Jesus the \"___ of Life,\" because all life comes from Him.", a: "Author of Life" },
+    "Repent": { lesson: "27 · Acts 3", q: "Peter said, \"___ and turn back, that your sins may be blotted out.\" It means to turn away from sin.", a: "Repent (Acts 3:19)" },
+    "Shared Everything": { lesson: "28 · Acts 4", q: "The believers were so united that no one was in need. What did they do with their houses, land, and money?", a: "They shared everything they had" },
+    "Barnabas": { lesson: "28 · Acts 4", q: "Who sold a field and gave all the money to the apostles? His name means \"son of encouragement.\"", a: "Barnabas (Joseph from Cyprus)" },
+    "Ananias and Sapphira": { lesson: "28 · Acts 5", q: "Which husband and wife lied about how much money they gave, and both died?", a: "Ananias and Sapphira" },
+    "@hypocrite": { label: "Hypocrite", lesson: "28 · Acts 5", q: "What do we call someone who pretends to be something they are not?", a: "A hypocrite" },
+    "Stephen": { lesson: "29 · Acts 6–7", q: "Who was the helper \"full of faith and the Holy Spirit\" who preached boldly and was killed for it?", a: "Stephen" },
+    "Seven Helpers": { lesson: "29 · Acts 6", q: "How many men did the church choose to help serve food to the widows?", a: "Seven" },
+    "@stones": { label: "Stones", lesson: "29 · Acts 7", q: "What did the angry crowd use to kill Stephen?", a: "Stones (they stoned him)" },
+    "Jesus Standing": { lesson: "29 · Acts 7", q: "Right before he died, Stephen looked up and saw what in heaven?", a: "Jesus standing at God's right hand" },
+    "Forgive Them": { lesson: "29 · Acts 7", q: "What did Stephen pray for the people who were killing him?", a: "\"Lord, do not hold this sin against them\" — forgive them" },
+    "Persecution": { lesson: "30 · Acts 8", q: "What bad thing happened to the church that scattered believers out of Jerusalem and spread the gospel?", a: "Persecution" },
+    "Samaria": { lesson: "30 · Acts 8", q: "Philip preached in a place whose people and the Jews hated each other. Where was it?", a: "Samaria" },
+    "Philip": { lesson: "30–31 · Acts 8", q: "Who preached the gospel in Samaria and later to the Ethiopian?", a: "Philip" },
+    "Simon the Sorcerer": { lesson: "30 · Acts 8", q: "Who tried to buy the Holy Spirit's power with money?", a: "Simon the sorcerer" },
+    "@chariot": { label: "Chariot", lesson: "31 · Acts 8", q: "What was the Ethiopian riding in when Philip ran up to him?", a: "A chariot" },
+    "Isaiah Scroll": { lesson: "31 · Acts 8", q: "What was the Ethiopian reading out loud when Philip found him?", a: "The book of Isaiah (chapter 53)" },
+    "Ethiopian": { lesson: "31 · Acts 8", q: "Who was the important treasurer from Africa who was seeking God on the desert road?", a: "The Ethiopian" },
+    "@baptized": { label: "Baptized", lesson: "31 · Acts 8", q: "When the Ethiopian saw water, what did he ask Philip to do?", a: "Baptize him" },
+    "Damascus Road": { lesson: "32 · Acts 9", q: "Where was Saul going to arrest Christians when Jesus stopped him?", a: "On the road to Damascus" },
+    "@light": { label: "Bright Light", lesson: "32 · Acts 9", q: "What flashed from heaven and knocked Saul to the ground?", a: "A bright light" },
+    "Blind": { lesson: "32 · Acts 9", q: "What happened to Saul for three days after he saw the light?", a: "He was blind" },
+    "@basket": { label: "Basket", lesson: "32 · Acts 9", q: "How did Saul's friends sneak him out of Damascus when the Jews wanted to kill him?", a: "Lowered him over the wall in a basket" },
+    "Saul": { lesson: "32 · Acts 9", q: "Who was the church's fiercest enemy until Jesus turned him into His \"chosen instrument\"?", a: "Saul (Paul)" },
+  };
   const PRESETS = [
-    { name: 'Acts 1-9 Review (6x6)', size: 6, cells: ["Holy Spirit", "@cloud", "40 Days", "Witnesses", "Ends of the Earth", "Pentecost", "Rushing Wind", "@fire", "@languages", "Three Thousand", "Lame Man", "@silver-gold", "Author of Life", "Repent", "Shared Everything", "Barnabas", "Ananias and Sapphira", "@hypocrite", "Stephen", "Seven Helpers", "@stones", "Jesus Standing", "Forgive Them", "Persecution", "Samaria", "Philip", "Simon the Sorcerer", "@chariot", "Isaiah Scroll", "Ethiopian", "@baptized", "Damascus Road", "@light", "Blind", "@basket", "Saul"] },
-    { name: 'Acts 1-9 Review (5x5)', size: 5, cells: ["Holy Spirit", "@cloud", "Witnesses", "Pentecost", "@fire", "@languages", "Lame Man", "@silver-gold", "Repent", "Barnabas", "Ananias and Sapphira", "@hypocrite", "Stephen", "@stones", "Forgive Them", "Persecution", "Philip", "Simon the Sorcerer", "@chariot", "Ethiopian", "@baptized", "Damascus Road", "@light", "@basket", "Saul"] },
+    { name: 'Acts 1-9 Review (6x6)', size: 6, note: 'Lessons 25–32 (Jesus returns to heaven → Saul is converted).', cells: ["Holy Spirit", "@cloud", "40 Days", "Witnesses", "Ends of the Earth", "Pentecost", "Rushing Wind", "@fire", "@languages", "Three Thousand", "Lame Man", "@silver-gold", "Author of Life", "Repent", "Shared Everything", "Barnabas", "Ananias and Sapphira", "@hypocrite", "Stephen", "Seven Helpers", "@stones", "Jesus Standing", "Forgive Them", "Persecution", "Samaria", "Philip", "Simon the Sorcerer", "@chariot", "Isaiah Scroll", "Ethiopian", "@baptized", "Damascus Road", "@light", "Blind", "@basket", "Saul"] },
+    { name: 'Acts 1-9 Review (5x5)', size: 5, note: 'Lessons 25–32 (Jesus returns to heaven → Saul is converted).', cells: ["Holy Spirit", "@cloud", "Witnesses", "Pentecost", "@fire", "@languages", "Lame Man", "@silver-gold", "Repent", "Barnabas", "Ananias and Sapphira", "@hypocrite", "Stephen", "@stones", "Forgive Them", "Persecution", "Philip", "Simon the Sorcerer", "@chariot", "Ethiopian", "@baptized", "Damascus Road", "@light", "@basket", "Saul"] },
   ];
   function presetSet(p) {
     const s = blankSet(p.size);
     s.name = p.name;
-    s.cells = p.cells.map(c => c[0] === '@'
-      ? { text: '', image: 'data:image/svg+xml,' + encodeURIComponent(PRESET_ICONS[c.slice(1)]) }
-      : { text: c, image: null });
+    s.note = p.note || '';
+    s.cells = p.cells.map(c => {
+      const q = PRESET_QUESTIONS[c] || {};
+      const cell = c[0] === '@'
+        ? { text: '', image: 'data:image/svg+xml,' + encodeURIComponent(PRESET_ICONS[c.slice(1)]), label: q.label || c.slice(1) }
+        : { text: c, image: null };
+      if (q.q) { cell.lesson = q.lesson || ''; cell.question = q.q; cell.answer = q.a || ''; }
+      return cell;
+    });
     return s;
   }
   function renderPresets() {
@@ -317,12 +385,21 @@
     current = s;
     order = null;
     $('setName').value = s.name;
+    if (s.cells.some(c => c.question)) setShowQa(true);
     document.querySelector(`input[name=size][value="${s.size}"]`).checked = true;
     $('freeSpace').checked = !!s.freeSpace;
     renderCells();
     renderCard();
     renderLibrary();
   }
+
+  function setShowQa(on) {
+    $('showQa').checked = on;
+    $('cells').classList.toggle('show-qa', on);
+    try { localStorage.setItem('bingo.showQa', on ? '1' : '0'); } catch (e) {}
+  }
+  $('showQa').addEventListener('change', () => setShowQa($('showQa').checked));
+  try { setShowQa(localStorage.getItem('bingo.showQa') === '1'); } catch (e) {}
 
   function changeSize(n) {
     if (n === current.size) return;
@@ -352,6 +429,10 @@
         <span class="num">Square ${i + 1}</span>
         <div class="thumb"></div>
         <input type="text" placeholder="Word or caption">
+        <div class="qa">
+          <input type="text" class="q" placeholder="Question to read aloud">
+          <input type="text" class="a" placeholder="Answer">
+        </div>
         <div class="tools">
           <label class="filebtn">Image<input type="file" accept="image/*"></label>
           <button type="button" title="Remove image">✕ img</button>
@@ -363,6 +444,10 @@
       input.value = c.text;
       updateThumb(thumb, c);
       input.addEventListener('input', () => { c.text = input.value; renderCard(); });
+      const qIn = d.querySelector('.q'), aIn = d.querySelector('.a');
+      qIn.value = c.question || ''; aIn.value = c.answer || '';
+      qIn.addEventListener('input', () => { c.question = qIn.value; });
+      aIn.addEventListener('input', () => { c.answer = aIn.value; });
       file.addEventListener('change', async () => {
         if (!file.files[0]) return;
         c.image = await fileToDataUrl(file.files[0]);
@@ -514,7 +599,12 @@
         throw new Error('bad shape');
       s.id = blankSet().id;        // avoid clobbering an existing set
       s.updatedAt = Date.now();
-      s.cells = s.cells.map(c => ({ text: String(c.text || ''), image: typeof c.image === 'string' ? c.image : null }));
+      s.cells = s.cells.map(c => {
+        const out = { text: String(c.text || ''), image: typeof c.image === 'string' ? c.image : null };
+        for (const k of ['label', 'lesson', 'question', 'answer']) if (typeof c[k] === 'string' && c[k]) out[k] = c[k];
+        return out;
+      });
+      if (typeof s.note !== 'string') delete s.note;
       sets.push(s);
       if (persistSets()) { openSet(structuredClone(s)); setStatus('Imported ✓'); }
     } catch {
@@ -582,6 +672,53 @@
       fitCardText(card);
     }
   }
+  // Teacher guide: every filled square in set order with its question and answer. Without questions it is a plain call list.
+  function buildGuideSheet() {
+    const wrap = $('printSheets');
+    wrap.innerHTML = '';
+    const sheet = document.createElement('div');
+    sheet.className = 'sheet guide';
+    const cells = current.cells.map((c, i) => ({ c, i })).filter(({ c }) => c.text || c.image);
+    const hasQ = cells.some(({ c }) => c.question);
+    const h = document.createElement('h1');
+    h.textContent = `${current.name || 'Bingo'} — Teacher guide (${current.size}×${current.size}, ${cells.length} squares)`;
+    const note = document.createElement('p');
+    note.className = 'gnote';
+    note.textContent = (current.note ? current.note + ' ' : '') + (hasQ
+      ? 'Read the question, kids guess the word, then everyone marks the square. Tick the box as you call each one. Squares with a picture are printed as pictures only on the card.'
+      : 'Call the squares in any order and tick the box as you go. Squares with a picture are printed as pictures only on the card.');
+    const table = document.createElement('table');
+    const cols = hasQ ? ['', '#', 'Square', 'Lesson', 'Question', 'Answer'] : ['', '#', 'Square'];
+    const thead = document.createElement('thead'); const tr = document.createElement('tr');
+    cols.forEach(t => { const th = document.createElement('th'); th.textContent = t; tr.appendChild(th); });
+    thead.appendChild(tr); table.appendChild(thead);
+    const tbody = document.createElement('tbody');
+    cells.forEach(({ c, i }, n) => {
+      const row = document.createElement('tr');
+      const box = document.createElement('td'); box.className = 'box'; box.textContent = '☐';
+      const num = document.createElement('td'); num.className = 'n'; num.textContent = n + 1;
+      const sq = document.createElement('td'); sq.className = 'sq';
+      if (c.image) { const im = document.createElement('img'); im.src = c.image; im.alt = ''; sq.appendChild(im); }
+      sq.appendChild(document.createTextNode(c.text || c.label || `Picture ${i + 1}`));
+      row.append(box, num, sq);
+      if (hasQ) {
+        const les = document.createElement('td'); les.className = 'les'; les.textContent = c.lesson || '';
+        const q = document.createElement('td'); q.textContent = c.question || '';
+        const a = document.createElement('td'); a.textContent = c.answer || '';
+        row.append(les, q, a);
+      }
+      tbody.appendChild(row);
+    });
+    table.appendChild(tbody);
+    sheet.append(h, note, table);
+    wrap.appendChild(sheet);
+  }
+  $('guideBtn').addEventListener('click', () => {
+    if (!current.cells.some(c => c.text || c.image)) { setStatus('Fill some squares first.'); return; }
+    buildGuideSheet();
+    window.print();
+  });
+
   $('printBtn').addEventListener('click', () => {
     const count = Math.min(200, Math.max(1, parseInt($('copies').value, 10) || 1));
     $('copies').value = count;

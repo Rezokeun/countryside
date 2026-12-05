@@ -302,7 +302,14 @@ cards as you need.
   words one per line, or adding images with captions.
 - **Presets** are ready-made sets, currently "Acts 1-9 Review" in 5×5 and
   6×6. Opening one loads a copy into the editor; press **Save set** to keep
-  it with your saved sets.
+  it with your saved sets. Every preset square carries a lesson, a question
+  to read aloud and its answer.
+- **Print teacher guide** prints a checklist of the set's squares in order,
+  with a tick box, the square (pictures shown as small icons), the lesson,
+  the question and the answer, for the caller to read from. A set without
+  questions prints as a plain call list. Tick **Show question and answer
+  boxes** in the editor to add or change questions on any square; they are
+  kept with saved and exported sets.
 - Sets are saved in the browser. **Export file** downloads a set, images
   included, as a `.bingo.json` file you can back up or import on another
   computer with **Import file**.
