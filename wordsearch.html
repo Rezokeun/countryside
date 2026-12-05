@@ -149,11 +149,12 @@
     }
     textarea { width: 100%; min-height: 110px; resize: vertical; line-height: 1.4; }
     input[type=text] { width: 100%; }
+    input[type=number] { font: inherit; width: 72px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); color: var(--text); }
     .summary { color: var(--muted); font-size: .9rem; margin: 8px 0 0; }
     .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
     .help { color: var(--muted); font-size: .85rem; margin: 6px 0 0; line-height: 1.4; }
     .warn { color: #d93025; }
-    #fileInput { display: none; }
+    #fileInput, #puzzleInput { display: none; }
 
     @media (max-width: 760px) {
       html, body { height: auto; }
@@ -240,6 +241,13 @@
       <p class="summary" id="summary"></p>
       <p class="help">Type one word or phrase per line. Spaces and punctuation are left out of the grid, so “Noah's Ark” is hidden as NOAHSARK. A CSV file replaces the list with the words in its first column, or every cell if the file is a single row.</p>
 
+      <h3>Saved puzzle</h3>
+      <div class="row">
+        <button type="button" id="loadPuzzle">Load puzzle file…</button>
+        <input type="file" id="puzzleInput" accept=".json,application/json">
+      </div>
+      <p class="help">Brings back a puzzle saved with <strong>Download puzzle file</strong> in the Print dialog, with exactly the same grid as the printout. It replaces the words and settings above and starts right away.</p>
+
       <h3>Grid</h3>
       <div class="row">
         <label>Size <select id="sizeSel"></select></label>
@@ -277,12 +285,16 @@
       <h2>Print</h2>
       <h3>Title on the page</h3>
       <input type="text" id="pTitle" maxlength="80" placeholder="Word Search">
-      <h3>Puzzle page</h3>
+      <h3>Puzzle pages</h3>
+      <div class="row"><label>Copies of the puzzle <input type="number" id="pCopies" min="1" max="60" step="1" value="1"></label></div>
       <div class="row"><label><input type="checkbox" id="pBank"> Print the word list under the puzzle</label></div>
       <div class="row"><label><input type="checkbox" id="pName"> Add a name and date line</label></div>
       <h3>Answer key</h3>
-      <div class="row"><label><input type="checkbox" id="pAnswer"> Add an answer key page with the words circled</label></div>
-      <p class="help">The puzzle prints on one page and the answer key, if ticked, on a second page. Use your printer's copies setting for a class set.</p>
+      <div class="row"><label><input type="checkbox" id="pAnswer"> Add one answer key page with the words circled</label></div>
+      <p class="help" id="pSummary"></p>
+      <h3>Keep this puzzle</h3>
+      <div class="row"><button type="button" id="downloadPuzzle">Download puzzle file</button></div>
+      <p class="help">Saves the words, settings and this exact grid as a small file. Load it later with <strong>Load puzzle file…</strong> in Setup, on any computer, and the screen will match what you printed. The file does not change the words or settings used by New puzzle later.</p>
       <div class="actions">
         <button id="cancelPrint">Cancel</button>
         <button id="doPrint" class="primary">Print</button>
@@ -316,7 +328,7 @@
       lower: false,
       sound: true,
       hints: true,
-      title: 'Word Search', printBank: true, printName: true, printAnswer: true,
+      title: 'Word Search', printBank: true, printName: true, printAnswer: true, copies: 1,
       grid: [],             // array of rows, each an array of single letters
       placed: [],           // per word: {r, c, dr, dc, len} or null if it did not fit
       found: {},            // word index -> [r1, c1, r2, c2] of the cells the class selected
@@ -466,6 +478,7 @@
         for (const k of ['across', 'down', 'diagonal', 'backwards', 'sortBank', 'lower', 'sound', 'hints', 'printBank', 'printName', 'printAnswer']) out[k] = k in s ? !!s[k] : d[k];
         out.size = Number.isInteger(s.size) && s.size >= MIN_SIZE && s.size <= MAX_SIZE ? s.size : 0;
         out.title = typeof s.title === 'string' ? s.title.slice(0, 80) : d.title;
+        out.copies = Number.isInteger(s.copies) && s.copies >= 1 && s.copies <= 60 ? s.copies : 1;
         out.note = typeof s.note === 'string' ? s.note : '';
         out.grid = Array.isArray(s.grid) ? s.grid : [];
         out.placed = Array.isArray(s.placed) ? s.placed : [];
@@ -478,25 +491,68 @@
       try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
     }
     // The saved grid must be square, and every placement must spell its word on it.
-    function validPuzzle() {
-      const n = state.grid.length;
-      if (!state.words.length) return n === 0 && state.placed.length === 0;
-      if (n < MIN_SIZE || n > MAX_SIZE || state.placed.length !== state.words.length) return false;
-      if (!state.grid.every(row => Array.isArray(row) && row.length === n && row.every(ch => typeof ch === 'string' && ch.length >= 1))) return false;
-      for (let i = 0; i < state.words.length; i++) {
-        const p = state.placed[i], w = lettersOf(state.words[i]);
+    function validPuzzle(s = state) {
+      const n = s.grid.length;
+      if (!s.words.length) return n === 0 && s.placed.length === 0;
+      if (n < MIN_SIZE || n > MAX_SIZE || s.placed.length !== s.words.length) return false;
+      if (!s.grid.every(row => Array.isArray(row) && row.length === n && row.every(ch => typeof ch === 'string' && ch.length >= 1))) return false;
+      for (let i = 0; i < s.words.length; i++) {
+        const p = s.placed[i], w = lettersOf(s.words[i]);
         if (p === null) continue;
-        if (!p || !Number.isInteger(p.r) || !Number.isInteger(p.c) || p.len !== w.length) return false;
+        if (!p || !Number.isInteger(p.r) || !Number.isInteger(p.c) || ![-1, 0, 1].includes(p.dr) || ![-1, 0, 1].includes(p.dc) || p.len !== w.length) return false;
         for (let k = 0; k < w.length; k++) {
           const r = p.r + p.dr * k, c = p.c + p.dc * k;
-          if (r < 0 || r >= n || c < 0 || c >= n || state.grid[r][c] !== w[k]) return false;
+          if (r < 0 || r >= n || c < 0 || c >= n || s.grid[r][c] !== w[k]) return false;
         }
       }
-      for (const [i, cells] of Object.entries(state.found)) {
-        if (!(i in state.words) || !Array.isArray(cells) || cells.length !== 4 || cells.some(v => !Number.isInteger(v) || v < 0 || v >= n)) return false;
+      for (const [i, cells] of Object.entries(s.found)) {
+        if (!(i in s.words) || !Array.isArray(cells) || cells.length !== 4 || cells.some(v => !Number.isInteger(v) || v < 0 || v >= n)) return false;
       }
-      state.revealed = state.revealed.filter(i => i >= 0 && i < state.words.length && !(i in state.found));
+      s.revealed = s.revealed.filter(i => i >= 0 && i < s.words.length && !(i in s.found));
       return true;
+    }
+
+    // ---------- puzzle files ----------
+    // A puzzle file holds the words, the settings and the exact grid, so a printout and the screen can always match.
+    const PUZZLE_KEYS = ['title', 'words', 'size', 'across', 'down', 'diagonal', 'backwards', 'sortBank', 'lower', 'grid', 'placed'];
+    function puzzleFileText() {
+      const out = { kind: 'wordsearch', version: 1, saved: new Date().toISOString() };
+      for (const k of PUZZLE_KEYS) out[k] = state[k];
+      return JSON.stringify(out, null, 1);
+    }
+    // Returns the state to use, or a string explaining why the file cannot be used.
+    function puzzleFromText(text) {
+      let f;
+      try { f = JSON.parse(text); } catch { return 'This is not a puzzle file.'; }
+      if (!f || f.kind !== 'wordsearch' || !Array.isArray(f.words) || !Array.isArray(f.grid)) return 'This is not a Word Search puzzle file.';
+      const d = defaultState();
+      const cand = { ...d, words: cleanWords(f.words), grid: f.grid, placed: Array.isArray(f.placed) ? f.placed : [] };
+      for (const k of ['across', 'down', 'diagonal', 'backwards', 'sortBank', 'lower']) cand[k] = k in f ? !!f[k] : d[k];
+      cand.size = Number.isInteger(f.size) && f.size >= MIN_SIZE && f.size <= MAX_SIZE ? f.size : 0;
+      cand.title = typeof f.title === 'string' && f.title.trim() ? f.title.trim().slice(0, 80) : d.title;
+      if (cand.words.length !== f.words.length) return 'The word list in this file has been changed and no longer matches its grid.';
+      if (!cand.words.length || !validPuzzle(cand)) return 'The grid in this file does not match its words.';
+      // Keep the current play preferences; only the puzzle itself comes from the file.
+      for (const k of ['sound', 'hints', 'printBank', 'printName', 'printAnswer']) cand[k] = state[k];
+      return cand;
+    }
+    function downloadPuzzle() {
+      const stem = (state.title || 'word-search').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'word-search';
+      const blob = new Blob([puzzleFileText()], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = stem + '.wordsearch.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    function applyPuzzle(cand, name) {
+      state = cand;
+      firstRun = false;
+      clearSelection();
+      state.note = name ? `Loaded ${name}.` : '';
+      save();
+      closeSetup();
+      render();
     }
 
     // ---------- selection ----------
@@ -725,7 +781,7 @@
       }
       statusEl.append(strong, document.createTextNode(text));
       if (state.note) {
-        const n = document.createElement('div'); n.className = 'warn'; n.textContent = state.note;
+        const n = document.createElement('div'); n.className = state.note.startsWith('Loaded') ? '' : 'warn'; n.textContent = state.note;
         statusEl.appendChild(n);
       }
     }
@@ -861,6 +917,22 @@
     });
     document.getElementById('clearWords').addEventListener('click', () => { wordsBox.value = ''; loadedNote = ''; renderSummary(); wordsBox.focus(); });
 
+    const puzzleInput = document.getElementById('puzzleInput');
+    document.getElementById('loadPuzzle').addEventListener('click', () => { puzzleInput.value = ''; puzzleInput.click(); });
+    puzzleInput.addEventListener('change', () => {
+      const file = puzzleInput.files && puzzleInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const cand = puzzleFromText(String(reader.result || ''));
+        if (typeof cand === 'string') { loadedNote = `${file.name}: ${cand}`; renderSummary(); return; }
+        applyPuzzle(cand, file.name);
+      };
+      reader.onerror = () => { loadedNote = `Could not read ${file.name}.`; renderSummary(); };
+      reader.readAsText(file);
+    });
+    document.getElementById('downloadPuzzle').addEventListener('click', () => { readPrintForm(); downloadPuzzle(); });
+
     const $ = id => document.getElementById(id);
     function openSetup() {
       wordsBox.value = state.words.join('\n');
@@ -917,6 +989,8 @@
       $('pBank').checked = !!state.printBank;
       $('pName').checked = !!state.printName;
       $('pAnswer').checked = !!state.printAnswer;
+      $('pCopies').value = state.copies;
+      renderPrintSummary();
       printDlg.hidden = false;
       $('pTitle').focus();
     }
@@ -926,8 +1000,17 @@
       state.printBank = $('pBank').checked;
       state.printName = $('pName').checked;
       state.printAnswer = $('pAnswer').checked;
+      state.copies = copiesValue();
       save();
     }
+    const copiesValue = () => Math.min(60, Math.max(1, Math.round(+$('pCopies').value) || 1));
+    function renderPrintSummary() {
+      const copies = copiesValue();
+      const key = $('pAnswer').checked;
+      const pages = copies + (key ? 1 : 0);
+      $('pSummary').textContent = `${pages} page${pages === 1 ? '' : 's'} will print: ${copies} cop${copies === 1 ? 'y' : 'ies'} of the puzzle` + (key ? ', then one answer key.' : ' and no answer key.');
+    }
+    ['pCopies', 'pAnswer'].forEach(id => $(id).addEventListener('input', renderPrintSummary));
     function makeSheet(title, answer) {
       const n = state.grid.length;
       const sec = document.createElement('section'); sec.className = 'sheet';
@@ -961,7 +1044,7 @@
     function buildPrintSheets() {
       sheets.replaceChildren();
       if (!state.grid.length) return;
-      sheets.appendChild(makeSheet(state.title, false));
+      for (let i = 0; i < state.copies; i++) sheets.appendChild(makeSheet(state.title, false));
       if (state.printAnswer) sheets.appendChild(makeSheet(state.title + ' — Answer Key', true));
     }
     $('printBtn').addEventListener('click', openPrint);

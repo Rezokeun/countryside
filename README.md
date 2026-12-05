@@ -195,11 +195,22 @@ projector, or print it as a worksheet with an optional answer key.
 
 ### Printing
 
-Click **Print…** (or P). Choose a title, whether the word list prints under the
-puzzle, whether to add a name and date line, and whether to add an answer key
-page with the words circled. The puzzle fills one page and the answer key,
-if ticked, goes on a second page. Use the printer's copies setting for a
-class set. Browser printing (Cmd/Ctrl+P) uses the same choices.
+Click **Print…** (or P). Choose a title, how many copies of the puzzle page
+to print (one per child, up to 60), whether the word list prints under the
+puzzle, whether to add a name and date line, and whether to add one answer key
+page with the words circled. The dialog says how many pages that comes to.
+Each copy fills one page and the answer key, if ticked, is the last page.
+Browser printing (Cmd/Ctrl+P) uses the same choices.
+
+### Keeping a puzzle
+
+Every click on **New puzzle**, and every change to the words or settings,
+builds a different random grid, so a word list alone will not bring back the
+puzzle you printed. To keep one, click **Download puzzle file** in the Print
+dialog. The file holds the words, settings and the exact grid. Later, on any
+computer, click **Load puzzle file…** in Setup to get the same grid back so
+the screen matches the printout. The file does not include found or shown
+words, so the loaded puzzle starts fresh.
 
 ### Setup options
 
