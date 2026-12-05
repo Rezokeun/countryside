@@ -156,13 +156,16 @@
     .help { color: var(--muted); font-size: .85rem; margin: 6px 0 0; line-height: 1.4; }
     .warn { color: #d93025; }
     .choice { border: 1px solid var(--border); border-radius: 10px; padding: 4px 14px 12px; margin-top: 12px; }
+    .filename { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .filename input { flex: 1 1 160px; width: auto; }
+    .filename .suffix { color: var(--muted); font-size: .9rem; }
     .choice h3 { margin-top: 10px; }
     #fileInput, #puzzleInput { display: none; }
 
     @media (max-width: 760px) {
       html, body { height: auto; }
       header { flex-wrap: wrap; }
-      header h1 { flex-basis: 100%; }
+      header h1 { flex-basis: 60%; }
       main { flex-direction: column; min-height: 0; }
       #board, #bank { flex: 0 0 auto; }
       #wordList { max-height: 50vh; }
@@ -202,8 +205,8 @@
 </head>
 <body>
   <header>
+    <a href="index.html" title="Back to the list of all pages">← Home</a>
     <h1>Word Search</h1>
-    <a href="index.html">All pages</a>
     <button id="setupBtn">Setup</button>
     <button id="newBtn" title="Make a new puzzle from the same words (N)">New puzzle</button>
     <button id="fileBtn" title="Save this puzzle to a file, or open a saved one (S)">Puzzle file…</button>
@@ -307,9 +310,9 @@
 
       <div class="choice">
         <h3>Save this puzzle</h3>
-        <div class="row">
+        <label class="filename">File name <input type="text" id="fileName" maxlength="80" spellcheck="false" placeholder="word-search"><span class="suffix">.wordsearch.json</span></label>
+        <div class="row" style="margin-top:10px">
           <button type="button" id="savePuzzle" class="primary">Save this puzzle</button>
-          <span class="help" id="saveName" style="margin:0"></span>
         </div>
         <p class="help">Downloads a small file. Keep it with your printout. Opening it later gives exactly this grid.</p>
       </div>
@@ -567,9 +570,11 @@
       for (const k of ['sound', 'hints', 'printBank', 'printName', 'printAnswer']) cand[k] = state[k];
       return cand;
     }
-    const puzzleFileName = () => ((state.title || 'word-search').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'word-search') + '.wordsearch.json';
-    function savePuzzle() {
-      const name = puzzleFileName();
+    // A safe file name stem: letters, digits, spaces, dashes and underscores only.
+    const cleanStem = t => String(t || '').replace(/\.wordsearch\.json$/i, '').replace(/[^\p{L}\p{N} _-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+    const defaultStem = () => cleanStem(state.title) || 'word-search';
+    function savePuzzle(stem) {
+      const name = (cleanStem(stem) || defaultStem()) + '.wordsearch.json';
       const blob = new Blob([puzzleFileText()], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1097,16 +1102,19 @@
     const fileError = document.getElementById('fileError');
     function openFile() {
       fileError.textContent = '';
-      $('saveName').textContent = state.grid.length ? `Saves as ${puzzleFileName()}` : '';
+      // Suggest the name the puzzle was last saved under, or one made from the title.
+      $('fileName').value = state.source ? cleanStem(state.source) : defaultStem();
       $('savePuzzle').disabled = !state.grid.length;
       fileDlg.hidden = false;
-      $('savePuzzle').focus();
+      $('fileName').focus();
+      $('fileName').select();
     }
     function closeFile() { fileDlg.hidden = true; }
     $('fileBtn').addEventListener('click', openFile);
     $('closeFile').addEventListener('click', closeFile);
     fileDlg.addEventListener('click', e => { if (e.target === fileDlg) closeFile(); });
-    $('savePuzzle').addEventListener('click', () => { savePuzzle(); closeFile(); });
+    $('savePuzzle').addEventListener('click', () => { savePuzzle($('fileName').value); closeFile(); });
+    $('fileName').addEventListener('keydown', e => { if (e.key === 'Enter' && !$('savePuzzle').disabled) { e.preventDefault(); savePuzzle($('fileName').value); closeFile(); } });
     $('openPuzzle').addEventListener('click', () => { puzzleInput.value = ''; puzzleInput.click(); });
     puzzleInput.addEventListener('change', () => {
       const file = puzzleInput.files && puzzleInput.files[0];

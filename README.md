@@ -210,9 +210,10 @@ Every click on **New puzzle**, and every change to the words or settings,
 builds a different random grid, so a word list alone will not bring back the
 puzzle you printed. Click **Puzzle file…** in the top bar (or S) to keep one:
 
-- **Save this puzzle** downloads a small file named after the title, such as
-  `acts-lesson-4.wordsearch.json`, holding the words, settings and the exact
-  grid. Keep it with the printout.
+- **Save this puzzle** downloads a small file holding the words, settings and
+  the exact grid. Type a file name first; it starts out as the print title, or
+  the name the puzzle was last saved under, and `.wordsearch.json` is added
+  for you. Keep the file with the printout.
 - **Open a saved puzzle…** replaces the puzzle on screen with the one from a
   file, on any computer, so the screen matches the paper. The file does not
   include found or shown words, so it starts fresh.

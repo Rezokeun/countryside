@@ -71,9 +71,21 @@
         audio {
             display: none; /* Hide audio elements */
         }
+        #homeLink {
+            position: fixed;
+            top: 10px;
+            left: 14px;
+            z-index: 20;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-size: 14px;
+            color: #5f6368;
+            text-decoration: none;
+        }
+        #homeLink:hover { color: #3b6ef5; }
     </style>
 </head>
 <body>
+    <a id="homeLink" href="index.html" title="Back to the list of all pages">← Home</a>
     <div class="quadrant" id="green"></div>
     <div class="quadrant" id="blue"></div>
     <div class="quadrant" id="orange"></div>
