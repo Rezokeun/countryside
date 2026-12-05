@@ -146,6 +146,7 @@
     #status strong { color: var(--text); }
     .bankActions { display: flex; gap: 8px; flex-wrap: wrap; }
     .bankActions button { flex: 1; }
+    #resetBtn.armed { color: #d93025; border-color: #d93025; }
 
     /* ---------- overlays ---------- */
     .modal {
@@ -181,13 +182,21 @@
     .choice h3 { margin-top: 10px; }
     #fileInput, #puzzleInput { display: none; }
 
+    /* Phones: the grid sticks to the top of the screen and the word list scrolls underneath it with the page,
+       so there is no inner scroll box fighting the page scroll. Status and buttons sit above the list. */
     @media (max-width: 760px) {
       html, body { height: auto; }
       header { flex-wrap: wrap; }
       header h1 { flex-basis: 60%; }
-      main { flex-direction: column; min-height: 0; }
+      main { flex-direction: column; min-height: 0; padding: 8px 8px 16px; gap: 10px; }
       #board, #bank { flex: 0 0 auto; }
-      #wordList { max-height: 50vh; }
+      #board { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 4px 0; }
+      #gridWrap { padding: calc(var(--s) * .12); }
+      #bank h2 { order: 1; }
+      #status { order: 2; }
+      .bankActions { order: 3; }
+      #source { order: 4; }
+      #wordList { order: 5; max-height: none; overflow: visible; }
     }
 
     /* ---------- print ---------- */
@@ -354,6 +363,12 @@
         <p class="help warn" id="fileError"></p>
       </div>
 
+      <div class="choice">
+        <h3>Open a built-in puzzle</h3>
+        <div class="row"><select id="builtinSel"><option value="">Built-in puzzles…</option></select></div>
+        <p class="help">Ready-made puzzles with a fixed grid, so everyone who opens one sees the same puzzle and it matches a printout made anywhere. Starts fresh, like opening a file.</p>
+      </div>
+
       <div class="actions">
         <button id="closeFile">Close</button>
       </div>
@@ -375,6 +390,16 @@
     const WORD_LISTS = [
       { name: 'Various words from Acts', link: 'wordbank.html', words: ['Ascension', 'Apostles', 'Jerusalem', 'Kingdom', 'Pentecost', 'Baptized', 'Forgiveness', 'Holy Spirit', 'Blasphemy', 'Prayer', 'Gentiles', 'Salvation', 'Paul', 'Earthquake', 'Household', 'Roman Citizen', 'Sovereign', 'Judgment', 'Resurrection', 'Centurion'] },
     ];
+    // Built-in puzzles offered in the Puzzle file dialog. Each has a fixed grid, so a printout made on one computer
+    // and the screen on another always match. Make one by saving a puzzle file and copying its grid and placements here.
+    const PUZZLES = [
+      { name: 'Various words from Acts', difficulty: 'medium', size: 15, across: true, down: true, diagonal: true, backwards: false,
+        words: ['Ascension', 'Apostles', 'Jerusalem', 'Kingdom', 'Pentecost', 'Baptized', 'Forgiveness', 'Holy Spirit', 'Blasphemy', 'Prayer', 'Gentiles', 'Salvation', 'Paul', 'Earthquake', 'Household', 'Roman Citizen', 'Sovereign', 'Judgment', 'Resurrection', 'Centurion'],
+        grid: ['LVFXEJAPOSTLESJ', 'BJOBAPTIZEDDFVG', 'IURJERUSALEMUZE', 'SDGTCCSOVEREIGN', 'AGIHEARTHQUAKET', 'LMVONKINGDOMZEI', 'VEELTXONNNYILLL', 'ANNYUSYBXITUZWE', 'TTESRRPMEIAUAGS', 'IXSPIZQXCPRAYER', 'OESIOPENTECOSTO', 'NNDRNAASCENSION', 'HGQICMHOUSEHOLD', 'TQDTOBLASPHEMYH', 'VSGRESURRECTION'],
+        placed: [[11,6,0,1,9], [0,6,0,1,8], [2,3,0,1,9], [5,5,0,1,7], [10,5,0,1,9], [1,3,0,1,8], [0,2,1,0,11], [4,3,1,0,10], [13,5,0,1,9], [9,9,0,1,6], [1,14,1,0,8], [3,0,1,0,9], [9,9,-1,1,4], [4,4,0,1,10], [12,6,0,1,9], [14,3,-1,1,12], [3,6,0,1,9], [1,1,1,0,8], [14,3,0,1,12], [3,4,1,0,9]] },
+    ];
+    const builtinPuzzle = p => ({ kind: 'wordsearch', title: p.name, difficulty: p.difficulty, size: p.size, across: p.across, down: p.down, diagonal: p.diagonal, backwards: p.backwards,
+      sortBank: true, lower: false, words: p.words, grid: p.grid.map(r => [...r]), placed: p.placed.map(([r, c, dr, dc, len]) => ({ r, c, dr, dc, len })) });
     const sameWords = (a, b) => a.length === b.length && a.every((w, i) => w.toLowerCase() === b[i].toLowerCase());
     const presetFor = words => WORD_LISTS.find(l => l.link && sameWords(l.words, words));
     const presetUrl = l => l.link + '?words=' + encodeURIComponent(l.words.join(','));
@@ -673,7 +698,8 @@
     }
     function renderSource() {
       const el = document.getElementById('source');
-      el.textContent = state.grid.length ? (state.source ? `Puzzle file: ${state.source}` : 'Not saved to a file yet') : '';
+      const builtin = /\(built-in\)$/.test(state.source);
+      el.textContent = state.grid.length ? (state.source ? (builtin ? `Built-in puzzle: ${state.source.replace(/ \(built-in\)$/, '')}` : `Puzzle file: ${state.source}`) : 'Not saved to a file yet') : '';
       el.title = state.source ? 'This puzzle was saved to or opened from this file' : 'Use Puzzle file… in the top bar to save it';
     }
 
@@ -939,7 +965,8 @@
       if (!n) return;
       const rect = board.getBoundingClientRect();
       const stacked = getComputedStyle(document.querySelector('main')).flexDirection === 'column';
-      const avail = stacked ? rect.width : Math.min(rect.width, rect.height);
+      // Stacked: cap the grid at 60% of the screen height so some of the list shows beneath it.
+      const avail = stacked ? Math.min(rect.width, window.innerHeight * .6) : Math.min(rect.width, rect.height);
       const s = Math.floor((avail - 2) / (n + .5));
       gridWrap.style.setProperty('--s', Math.max(16, Math.min(84, s)) + 'px');
     }
@@ -971,9 +998,19 @@
       state.hinted = [];
       clearSelection(); save(); renderBank(); renderSelection(); e.currentTarget.blur();
     });
-    document.getElementById('resetBtn').addEventListener('click', e => {
+    // Start over needs two clicks within a few seconds, so a stray click cannot wipe the class's progress.
+    const resetBtn = document.getElementById('resetBtn');
+    let resetTimer;
+    function disarmReset() { clearTimeout(resetTimer); resetBtn.classList.remove('armed'); resetBtn.textContent = 'Start over'; }
+    resetBtn.addEventListener('click', () => {
+      if (!resetBtn.classList.contains('armed')) {
+        resetBtn.classList.add('armed'); resetBtn.textContent = 'Click again to start over';
+        resetTimer = setTimeout(disarmReset, 3000);
+        return;
+      }
+      disarmReset();
       state.found = {}; state.revealed = []; state.hinted = [];
-      clearSelection(); save(); renderBank(); renderSelection(); e.currentTarget.blur();
+      clearSelection(); save(); renderBank(); renderSelection(); resetBtn.blur();
     });
     document.getElementById('newBtn').addEventListener('click', e => { newPuzzle(); e.currentTarget.blur(); });
     function newPuzzle() { if (!state.words.length) return; generate(); render(); }
@@ -1239,7 +1276,7 @@
     function openFile() {
       fileError.textContent = '';
       // Suggest the name the puzzle was last saved under, or one made from the title.
-      $('fileName').value = state.source ? cleanStem(state.source) : defaultStem();
+      $('fileName').value = state.source ? cleanStem(state.source.replace(/ \(built-in\)$/, '')) : defaultStem();
       $('savePuzzle').disabled = !state.grid.length;
       fileDlg.hidden = false;
       $('fileName').focus();
@@ -1252,6 +1289,17 @@
     $('savePuzzle').addEventListener('click', () => { savePuzzle($('fileName').value); closeFile(); });
     $('fileName').addEventListener('keydown', e => { if (e.key === 'Enter' && !$('savePuzzle').disabled) { e.preventDefault(); savePuzzle($('fileName').value); closeFile(); } });
     $('openPuzzle').addEventListener('click', () => { puzzleInput.value = ''; puzzleInput.click(); });
+    const builtinSel = $('builtinSel');
+    PUZZLES.forEach((pz, i) => { const o = document.createElement('option'); o.value = i; o.textContent = `${pz.name} (${pz.size} × ${pz.size}, ${pz.words.length} words)`; builtinSel.appendChild(o); });
+    builtinSel.addEventListener('change', () => {
+      const pz = PUZZLES[+builtinSel.value];
+      builtinSel.value = '';
+      if (!pz) return;
+      const cand = puzzleFromText(JSON.stringify(builtinPuzzle(pz)));
+      if (typeof cand === 'string') { fileError.textContent = `Built-in puzzle: ${cand}`; return; }
+      applyPuzzle(cand, pz.name + ' (built-in)');
+      closeFile();
+    });
     puzzleInput.addEventListener('change', () => {
       const file = puzzleInput.files && puzzleInput.files[0];
       if (!file) return;

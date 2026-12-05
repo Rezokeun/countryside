@@ -198,7 +198,9 @@ projector, or print it as a worksheet with an optional answer key.
   when found, and tags the row "hint". Click ? again to hide it. The ring goes
   away by itself when the word is found or shown.
 - **Show all** reveals every word that has not been found yet. **Start over**
-  clears the found and shown words so the same puzzle can be played again.
+  clears the found and shown words so the same puzzle can be played again; it
+  asks for a second click within a few seconds so a stray tap cannot wipe the
+  class's progress.
 - **New puzzle** (or N) makes a different layout from the same words. To
   keep a layout, see Puzzle files below.
 - The status line counts found and shown words separately.
@@ -229,8 +231,13 @@ puzzle you printed. Click **Puzzle file…** in the top bar (or S) to keep one:
   file, on any computer, so the screen matches the paper. The file does not
   include found or shown words, so it starts fresh.
 
-The word list panel shows which file the current puzzle was saved to or
-opened from, or "Not saved to a file yet".
+- **Built-in puzzles…** opens a ready-made puzzle with a fixed grid, such as
+  "Various words from Acts" (15×15, 20 words). Every computer gets the same
+  grid, so a printout made anywhere matches the screen without passing a file
+  around.
+
+The word list panel shows which file or built-in puzzle the current puzzle
+came from, or "Not saved to a file yet".
 
 ### Setup options
 
