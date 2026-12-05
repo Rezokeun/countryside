@@ -83,6 +83,7 @@
     #overlay .sel { fill: var(--accent); fill-opacity: .3; stroke: var(--accent); stroke-width: .06; }
     #overlay path { stroke: none; }
     #overlay .found { fill-opacity: var(--fill-alpha); }
+    #overlay .preview { fill: var(--accent); fill-opacity: .1; stroke: var(--accent); stroke-width: .05; stroke-dasharray: .2 .12; }
     #overlay .revealed { fill-opacity: .22; stroke: var(--dot); stroke-width: .07; stroke-dasharray: .18 .12; }
     .cell {
       position: relative; z-index: 1;
@@ -447,6 +448,8 @@
     let anchor = null;   // [r, c] of the first clicked letter
     let sel = [];        // the cells from the anchor to the latest letter, in a straight line
     let dragging = false;
+    let dragStart = null;  // pointer position at pointerdown, to tell a click from a drag
+    let preview = null;    // the line a click would select, shown while hovering
     let state = load();
     let firstRun = !state;
     if (!state) state = defaultState();
@@ -497,7 +500,7 @@
     }
 
     // ---------- selection ----------
-    function clearSelection() { anchor = null; sel = []; }
+    function clearSelection() { anchor = null; sel = []; preview = null; }
     function lineBetween(a, b) {
       const dr = Math.sign(b[0] - a[0]), dc = Math.sign(b[1] - a[1]);
       const steps = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
@@ -510,18 +513,43 @@
 
     // A click (or the start of a drag) on a letter.
     function tapCell(cell) {
+      preview = null;
       if (!anchor) { anchor = cell; sel = [cell]; }
       else if (same(cell, anchor) && sel.length === 1) clearSelection();
       else if (collinear(anchor, cell)) sel = lineBetween(anchor, cell);
       else { anchor = cell; sel = [cell]; }
       renderSelection();
     }
-    function extendTo(cell) {
-      if (!anchor || !collinear(anchor, cell)) return;
-      const line = lineBetween(anchor, cell);
-      if (line.length === sel.length && same(line.at(-1), sel.at(-1))) return;
+    const lineKey = line => line ? line.length + ':' + line[0] + ':' + line.at(-1) : '';
+    function setSel(line) {
+      if (lineKey(line) === lineKey(sel)) return;
       sel = line;
       renderSelection();
+    }
+    function setPreview(line) {
+      if (lineKey(line) === lineKey(preview)) return;
+      preview = line;
+      renderOverlay();
+    }
+    // Pointer position in grid units: [row, col] as fractions, so [2.5, 3.5] is the middle of the cell in row 2, column 3.
+    function pointerToGrid(e) {
+      const rect = grid.getBoundingClientRect();
+      const s = rect.width / state.grid.length;
+      return [(e.clientY - rect.top) / s, (e.clientX - rect.left) / s];
+    }
+    // The run from the anchor toward a pointer position, snapped to the nearest of the eight directions
+    // and as long as the pointer has travelled, so the highlight follows the pointer while dragging.
+    function snapLine(a, [pr, pc]) {
+      const dy = pr - (a[0] + .5), dx = pc - (a[1] + .5);
+      if (Math.hypot(dx, dy) < .45) return [a];
+      const sector = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+      const dr = Math.sign(Math.round(Math.sin(sector))), dc = Math.sign(Math.round(Math.cos(sector)));
+      const stepLen = Math.hypot(dr, dc);
+      let steps = Math.max(0, Math.round((dx * dc + dy * dr) / stepLen / stepLen));
+      const n = state.grid.length;
+      const room = Math.min(dr > 0 ? n - 1 - a[0] : dr < 0 ? a[0] : Infinity, dc > 0 ? n - 1 - a[1] : dc < 0 ? a[1] : Infinity);
+      steps = Math.min(steps, room);
+      return lineBetween(a, [a[0] + dr * steps, a[1] + dc * steps]);
     }
     // Does the selected run spell one of the words, forwards or backwards?
     function checkSelection() {
@@ -553,15 +581,24 @@
       if (!cell) return;
       e.preventDefault();
       dragging = true;
+      dragStart = [e.clientX, e.clientY];
       try { grid.setPointerCapture(e.pointerId); } catch {}
       tapCell(cell);
     });
     grid.addEventListener('pointermove', e => {
-      if (!dragging) return;
-      const cell = cellFromEvent(e);
-      if (cell) extendTo(cell);
+      if (dragging) {
+        if (!anchor) return;
+        // A few pixels of wobble is still a click; past that the highlight follows the pointer.
+        if (dragStart && Math.hypot(e.clientX - dragStart[0], e.clientY - dragStart[1]) < 6) return;
+        dragStart = null;
+        setSel(snapLine(anchor, pointerToGrid(e)));
+      } else if (anchor && e.pointerType === 'mouse') {
+        const cell = cellFromEvent(e);
+        setPreview(cell && collinear(anchor, cell) && !same(cell, anchor) ? lineBetween(anchor, cell) : null);
+      }
     });
-    const endDrag = () => { if (!dragging) return; dragging = false; checkSelection(); };
+    grid.addEventListener('pointerleave', () => setPreview(null));
+    const endDrag = () => { if (!dragging) return; dragging = false; dragStart = null; checkSelection(); };
     grid.addEventListener('pointerup', endDrag);
     grid.addEventListener('pointercancel', endDrag);
 
@@ -620,6 +657,7 @@
       overlay.replaceChildren();
       for (const [i, span] of Object.entries(state.found)) addCapsule(overlay, span, 'found', colorFor(+i));
       for (const i of state.revealed) if (state.placed[i]) addCapsule(overlay, spanOf(state.placed[i]), 'revealed', colorFor(i));
+      if (preview && !dragging) addCapsule(overlay, [...preview[0], ...preview.at(-1)], 'preview');
       if (sel.length) addCapsule(overlay, [...sel[0], ...sel.at(-1)], 'sel');
     }
     function renderSelection() {
@@ -680,9 +718,9 @@
         strong.textContent = `${found} of ${total} found`;
         text = (shown ? `, ${shown} shown` : '') + `, ${left} to go.`;
         if (state.hints) {
-          if (sel.length === 1) text += ' Now click the other letters of the word, ending on its last letter.';
+          if (sel.length === 1) text += ' Now click or drag to the last letter of the word.';
           else if (sel.length > 1) text += ' Keep going to the last letter, or click a different letter to start again.';
-          else text += ' Click the first letter of a word, then click along it to the last letter. Click a word in the list to show it.';
+          else text += ' Click the first letter of a word, then click or drag to its last letter. Click a word in the list to show it.';
         }
       }
       statusEl.append(strong, document.createTextNode(text));

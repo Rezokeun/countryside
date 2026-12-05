@@ -177,12 +177,15 @@ projector, or print it as a worksheet with an optional answer key.
 
 ### Playing on screen
 
-- Click the first letter of a word, then click its other letters in order
-  (or just click the last letter, or drag across the word). The letters light
-  up in blue as you go. When the run spells a word from the list, forwards or
-  backwards, it is colored in and the word is crossed off the list.
+- Click the first letter of a word, then drag to its last letter. The
+  highlight follows the pointer and snaps to the nearest straight line, so a
+  wobbly drag still works. You can also click letter by letter, or click the
+  first letter and then the last one; while the mouse hovers, a faint outline
+  previews what the click would select. When the run spells a word from the
+  list, forwards or backwards, it is colored in and crossed off the list.
 - Clicking a letter that is not in line with the first one starts a new
-  selection from there. Escape clears the selection.
+  selection from there. Clicking the first letter again, or pressing Escape,
+  clears the selection.
 - Click a word in the list to show where it is. It gets a dashed outline on
   the grid and is crossed off with a "shown" tag. Click it again to hide it.
 - **Show all** reveals every word that has not been found yet. **Start over**
