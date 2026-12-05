@@ -1,6 +1,6 @@
 # Lesson Review Games
 
-Games and teacher tools for reviewing a lesson with a class, built to run on
+Games and activities for reviewing a lesson with a class, built to run on
 a projector. Each page is a single HTML file with no build step and no server
 requirements, so the site can be hosted anywhere static files are served,
 including GitHub Pages. Open `index.html` to see the list of pages.
@@ -20,7 +20,7 @@ There are three kinds of page:
 
 | File | What it is |
 | --- | --- |
-| `index.html` | Home page that links to every game and tool |
+| `index.html` | Home page that links to every game and activity |
 | `cardflip.html` | Card Flip review game (see below) |
 | `pose.html` | Strike a Pose review game (see below) |
 | `scramble.html` | Word Scramble review game (see below) |
