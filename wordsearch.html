@@ -258,14 +258,15 @@
 
       <h3>Grid</h3>
       <div class="row">
-        <label>Size <select id="sizeSel"></select></label>
         <label>Difficulty <select id="difficulty">
-          <option value="easy">Easy: compact grid</option>
-          <option value="medium">Medium</option>
-          <option value="hard">Hard: bigger grid, more filler letters</option>
+          <option value="easy">Easy: 10 × 10</option>
+          <option value="medium">Medium: 15 × 15</option>
+          <option value="hard">Hard: 20 × 20</option>
+          <option value="custom">Custom size</option>
         </select></label>
+        <label id="sizeLabel" hidden>Size <select id="sizeSel"></select></label>
       </div>
-      <p class="help">Automatic picks the biggest grid for the difficulty that still prints on one page with the word list and letters a comfortable size. A fixed size is used as is (it grows only if the words will not fit) and may print small.</p>
+      <p class="help" id="sizeHelp"></p>
       <div class="row"><label><input type="checkbox" id="sortBank"> Sort the word list alphabetically</label></div>
 
       <h3>Directions words can go</h3>
@@ -348,10 +349,11 @@
 
   <script>
     const KEY = 'wordsearch.v1';
-    const MAX_WORDS = 60;
+    const MAX_WORDS = 40;     // word bank limit, so the list always fits under the grid on one printed page
     const MAX_LEN = 40;
     const MIN_SIZE = 6;
-    const MAX_SIZE = 30;
+    const MAX_SIZE = 25;      // grid limit, so letters print a comfortable size on one page
+    const $ = id => document.getElementById(id);
     const SAMPLE = ['Bethlehem', 'Disciples', 'Moses', 'Noah', 'Prayer', 'Shepherd', 'Faith', 'Angel', 'Manger', 'Jesus'];
     const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     const ALL_DIRS = [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]];
@@ -363,8 +365,8 @@
 
     const defaultState = () => ({
       words: SAMPLE.slice(),
-      size: 0,              // 0 = automatic
-      difficulty: 'medium', // scales the automatic size: easy, medium or hard
+      difficulty: 'medium', // easy, medium or hard preset, or custom
+      size: 15,             // grid size used when difficulty is custom
       across: true, down: true, diagonal: true, backwards: false,
       sortBank: true,
       lower: false,
@@ -440,13 +442,9 @@
       return MIN_SIZE;
     }
     const maxCharsOf = words => Math.max(1, ...words.map(w => w.length));
-    function autoSize(entries) {
-      const longest = Math.max(0, ...entries.map(e => e.length));
-      const total = entries.reduce((a, e) => a + e.length, 0);
-      const factor = { easy: 1.5, medium: 1.9, hard: 2.6 }[state.difficulty] || 1.9;
-      const cap = maxPrintableSize(entries.length, maxCharsOf(state.words));
-      return Math.min(MAX_SIZE, Math.max(MIN_SIZE, longest, Math.min(cap, Math.ceil(Math.sqrt(total * factor)))));
-    }
+    const PRESETS = { easy: 10, medium: 15, hard: 20 };
+    // The size the settings ask for, before the words themselves have a say.
+    const wantedSize = s => Math.min(MAX_SIZE, Math.max(MIN_SIZE, s.difficulty === 'custom' ? s.size : PRESETS[s.difficulty] || PRESETS.medium));
     // Place every word on an n×n grid. Returns null if one does not fit, unless allowSkip is set.
     function tryPlace(entries, n, dirs, allowSkip) {
       const cells = Array.from({ length: n }, () => Array(n).fill(''));
@@ -504,7 +502,7 @@
       const entries = state.words.map(lettersOf);
       const dirs = dirsFor(state);
       const longest = Math.max(0, ...entries.map(e => e.length));
-      const want = state.size || autoSize(entries);
+      const want = wantedSize(state);
       let n = Math.min(MAX_SIZE, Math.max(want, longest, MIN_SIZE));
       let result = null;
       for (let attempt = 0; attempt < 120 && !result; attempt++) {
@@ -516,7 +514,7 @@
         result = tryPlace(entries, n, dirs, true);
         const missing = result.placed.filter(p => !p).length;
         note = `${missing} word${missing === 1 ? ' did' : 's did'} not fit in the grid and ${missing === 1 ? 'is' : 'are'} left out.`;
-      } else if (state.size && n > state.size) {
+      } else if (n > want) {
         note = `The grid was made ${n}×${n} so every word fits.`;
       }
       fillLetters(result.cells, entries);
@@ -551,7 +549,9 @@
         const out = { ...d, ...s, words: cleanWords(s.words) };
         for (const k of ['across', 'down', 'diagonal', 'backwards', 'sortBank', 'lower', 'sound', 'hints', 'printBank', 'printName', 'printAnswer']) out[k] = k in s ? !!s[k] : d[k];
         out.size = Number.isInteger(s.size) && s.size >= MIN_SIZE && s.size <= MAX_SIZE ? s.size : 0;
-        out.difficulty = ['easy', 'medium', 'hard'].includes(s.difficulty) ? s.difficulty : 'medium';
+        out.difficulty = ['easy', 'medium', 'hard', 'custom'].includes(s.difficulty) ? s.difficulty : 'medium';
+        if (out.size && !('difficulty' in s)) out.difficulty = 'custom';   // older saves: a fixed size means custom
+        if (!out.size) out.size = 15;
         out.title = typeof s.title === 'string' ? s.title.slice(0, 80) : d.title;
         out.copies = Number.isInteger(s.copies) && s.copies >= 1 && s.copies <= 60 ? s.copies : 1;
         out.note = typeof s.note === 'string' ? s.note : '';
@@ -590,7 +590,7 @@
 
     // ---------- puzzle files ----------
     // A puzzle file holds the words, the settings and the exact grid, so a printout and the screen can always match.
-    const PUZZLE_KEYS = ['title', 'words', 'size', 'across', 'down', 'diagonal', 'backwards', 'sortBank', 'lower', 'grid', 'placed'];
+    const PUZZLE_KEYS = ['title', 'words', 'difficulty', 'size', 'across', 'down', 'diagonal', 'backwards', 'sortBank', 'lower', 'grid', 'placed'];
     function puzzleFileText() {
       const out = { kind: 'wordsearch', version: 1, saved: new Date().toISOString() };
       for (const k of PUZZLE_KEYS) out[k] = state[k];
@@ -604,7 +604,8 @@
       const d = defaultState();
       const cand = { ...d, words: cleanWords(f.words), grid: f.grid, placed: Array.isArray(f.placed) ? f.placed : [] };
       for (const k of ['across', 'down', 'diagonal', 'backwards', 'sortBank', 'lower']) cand[k] = k in f ? !!f[k] : d[k];
-      cand.size = Number.isInteger(f.size) && f.size >= MIN_SIZE && f.size <= MAX_SIZE ? f.size : 0;
+      cand.size = Number.isInteger(f.size) && f.size >= MIN_SIZE && f.size <= MAX_SIZE ? f.size : 15;
+      cand.difficulty = ['easy', 'medium', 'hard', 'custom'].includes(f.difficulty) ? f.difficulty : 'custom';
       cand.title = typeof f.title === 'string' && f.title.trim() ? f.title.trim().slice(0, 80) : d.title;
       if (cand.words.length !== f.words.length) return 'The word list in this file has been changed and no longer matches its grid.';
       if (!cand.words.length || !validPuzzle(cand)) return 'The grid in this file does not match its words.';
@@ -971,10 +972,15 @@
     const fileInput = document.getElementById('fileInput');
     const sizeSel = document.getElementById('sizeSel');
     let loadedNote = '';
-    {
-      const opt = document.createElement('option'); opt.value = '0'; opt.textContent = 'Automatic'; sizeSel.appendChild(opt);
-      for (let n = MIN_SIZE; n <= MAX_SIZE; n++) { const o = document.createElement('option'); o.value = n; o.textContent = `${n} × ${n}`; sizeSel.appendChild(o); }
+    for (let n = MIN_SIZE; n <= MAX_SIZE; n++) { const o = document.createElement('option'); o.value = n; o.textContent = `${n} × ${n}`; sizeSel.appendChild(o); }
+    function renderSizeOptions() {
+      const custom = $('difficulty').value === 'custom';
+      $('sizeLabel').hidden = !custom;
+      $('sizeHelp').textContent = custom
+        ? `Custom sizes go from ${MIN_SIZE} × ${MIN_SIZE} up to ${MAX_SIZE} × ${MAX_SIZE}. With at most ${MAX_WORDS} words, the puzzle and its word list always print together on one page. A grid grows if the words will not fit.`
+        : `Easy, Medium and Hard are set sizes. A grid grows if the words will not fit. Grids stop at ${MAX_SIZE} × ${MAX_SIZE} and lists at ${MAX_WORDS} words so the printout always fits on one page.`;
     }
+    $('difficulty').addEventListener('change', renderSizeOptions);
 
     const draftWords = () => cleanWords(wordsBox.value.split(/\r?\n/));
     function renderSummary() {
@@ -1007,11 +1013,10 @@
     });
     document.getElementById('clearWords').addEventListener('click', () => { wordsBox.value = ''; loadedNote = ''; renderSummary(); wordsBox.focus(); });
 
-    const $ = id => document.getElementById(id);
     function openSetup() {
       wordsBox.value = state.words.join('\n');
-      sizeSel.value = String(state.size || 0);
       $('difficulty').value = state.difficulty;
+      sizeSel.value = String(state.size);
       $('sortBank').checked = !!state.sortBank;
       $('dirAcross').checked = !!state.across;
       $('dirDown').checked = !!state.down;
@@ -1022,6 +1027,7 @@
       $('showHints').checked = !!state.hints;
       loadedNote = '';
       renderSummary();
+      renderSizeOptions();
       setup.hidden = false;
       setup.querySelector('.panel').scrollTop = 0;
       wordsBox.focus();
@@ -1038,8 +1044,8 @@
       const words = draftWords();
       if (!words.length) { renderSummary(); wordsBox.focus(); return; }
       const next = {
-        size: +sizeSel.value || 0,
         difficulty: $('difficulty').value,
+        size: +sizeSel.value || 15,
         across: $('dirAcross').checked, down: $('dirDown').checked, diagonal: $('dirDiag').checked, backwards: $('dirBack').checked,
       };
       const regen = words.join('\n') !== state.words.join('\n') || Object.keys(next).some(k => next[k] !== state[k]);
@@ -1092,7 +1098,7 @@
       $('pSummary').classList.toggle('warn', layout.small);
       if (layout.small) {
         const fit = maxPrintableSize(words.length, maxCharsOf(words.map(i => state.words[i])));
-        text += ` That is small for a ${n}×${n} grid. Automatic size, or ${fit}×${fit} or less, prints larger.`;
+        text += ` That is small for a ${n}×${n} grid. A size of ${fit}×${fit} or less prints larger.`;
       }
       $('pSummary').textContent = text;
     }

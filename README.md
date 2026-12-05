@@ -228,14 +228,12 @@ opened from, or "Not saved to a file yet".
 
 - **Words.** One word or phrase per line, or **Load CSV file…** as in Word
   Scramble. Spaces and punctuation are left out of the grid, so "Noah's Ark"
-  is hidden as NOAHSARK. Words need at least two letters; duplicates are
-  skipped. Up to 60 words.
-- **Grid size and difficulty.** Automatic picks the biggest grid for the
-  chosen difficulty that still prints on one page with the word list and
-  letters at least 6mm tall. Easy makes a compact grid, Medium leaves more
-  filler letters, and Hard uses the largest grid the page allows. Or choose a
-  fixed size from 6×6 up to 30×30; a fixed size grows only if the words will
-  not fit, and the Print dialog warns when it would print small.
+  is hidden as NOAHSARK. Words need at least two letters and at most 25;
+  duplicates are skipped. Up to 40 words.
+- **Difficulty.** Easy is a 10×10 grid, Medium 15×15 and Hard 20×20.
+  Custom shows a size list from 6×6 up to 25×25. Any grid grows if the words
+  will not fit. Grids stop at 25×25 and word lists at 40 words so the puzzle
+  and its word list always print together on one page.
 - **Directions.** Across, down and diagonal can each be turned on or off, and
   **Backwards** also allows right to left and bottom to top. Filler letters
   are re-rolled so no word appears by accident a second time.
