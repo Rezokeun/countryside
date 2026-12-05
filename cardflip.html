@@ -1141,7 +1141,12 @@
       renderAll();
       closeSetup();
     });
-    setup.addEventListener('click', e => { if (e.target === setup && !firstRun) closeSetup(); });
+    // Clicking outside the panel is the same as Cancel: close without saving.
+    // The press must also start outside, so dragging out of a text box does not close it.
+    let pressedOutside = false;
+    setup.addEventListener('pointerdown', e => { pressedOutside = e.target === setup; });
+    setup.addEventListener('click', e => { if (e.target === setup && pressedOutside) document.getElementById('cancelSetup').click(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !setup.hidden) document.getElementById('cancelSetup').click(); });
 
     // ---------- top bar ----------
     const BAR_KEY = 'cardflip.barHidden';

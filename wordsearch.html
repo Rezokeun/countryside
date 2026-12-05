@@ -1167,7 +1167,11 @@
       closeSetup();
       render();
     });
-    setup.addEventListener('click', e => { if (e.target === setup && !firstRun) closeSetup(); });
+    // Clicking outside the panel is the same as Cancel: close without saving.
+    // The press must also start outside, so dragging out of a text box does not close it.
+    let pressedOutside = false;
+    setup.addEventListener('pointerdown', e => { pressedOutside = e.target === setup; });
+    setup.addEventListener('click', e => { if (e.target === setup && pressedOutside) $('cancelSetup').click(); });
 
     // ---------- print ----------
     const printDlg = document.getElementById('printDlg');
@@ -1266,7 +1270,7 @@
       if (e.key !== 'Escape') return;
       if (!printDlg.hidden) closePrint();
       else if (!fileDlg.hidden) closeFile();
-      else if (!setup.hidden && !firstRun) closeSetup();
+      else if (!setup.hidden) $('cancelSetup').click();
     });
 
     // ---------- puzzle file dialog ----------
