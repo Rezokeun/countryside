@@ -60,6 +60,8 @@
     #showBar:hover, #showBar:focus-visible { opacity: 1; }
     #showBar[hidden] { display: none; }
     header a { color: var(--muted); text-decoration: none; font-size: .9rem; }
+    #bankLink { margin-right: 0 !important; padding: 7px 4px; }
+    #bankLink[hidden] { display: none; }
     header a:hover { color: var(--accent); }
     button {
       font: inherit; font-size: .9rem; padding: 7px 12px; border-radius: 7px; cursor: pointer;
@@ -212,6 +214,7 @@
   <header>
     <a href="index.html" title="Back to the list of all pages">← Home</a>
     <h1>Word Search</h1>
+    <a id="bankLink" target="_blank" rel="noopener" hidden title="Open the Word Bank in a new tab with these words selected, for the clues and lessons">Word Bank ↗</a>
     <button id="setupBtn">Setup</button>
     <button id="newBtn" title="Make a new puzzle from the same words (N)">New puzzle</button>
     <button id="fileBtn" title="Save this puzzle to a file, or open a saved one (S)">Puzzle file…</button>
@@ -253,6 +256,7 @@
         <input type="file" id="fileInput" accept=".csv,.txt,text/csv,text/plain">
       </div>
       <p class="summary" id="summary"></p>
+      <p class="help"><a id="setupBankLink" target="_blank" rel="noopener" hidden>Open these words in the Word Bank, with clues and lessons, in a new tab ↗</a></p>
       <p class="help">Type one word or phrase per line. Spaces and punctuation are left out of the grid, so “Noah's Ark” is hidden as NOAHSARK. A CSV file replaces the list with the words in its first column, or every cell if the file is a single row. Built-in lists fill the box too; you can edit the words after picking one.</p>
 
       <p class="help">Have a saved puzzle file? Close this and use <strong>Puzzle file…</strong> in the top bar instead, so you get the exact grid that was saved.</p>
@@ -358,8 +362,17 @@
     const SAMPLE = ['Bethlehem', 'Disciples', 'Moses', 'Noah', 'Prayer', 'Shepherd', 'Faith', 'Angel', 'Manger', 'Jesus'];
     // Built-in word lists offered in Setup. Add one as { name, words } to show it in the list.
     const WORD_LISTS = [
-      { name: 'Various words from Acts', words: ['Ascension', 'Apostles', 'Jerusalem', 'Kingdom', 'Pentecost', 'Baptized', 'Forgiveness', 'Holy Spirit', 'Blasphemy', 'Prayer', 'Gentiles', 'Salvation', 'Paul', 'Earthquake', 'Household', 'Roman Citizen', 'Sovereign', 'Judgment', 'Resurrection', 'Centurion'] },
+      { name: 'Various words from Acts', link: 'wordbank.html', words: ['Ascension', 'Apostles', 'Jerusalem', 'Kingdom', 'Pentecost', 'Baptized', 'Forgiveness', 'Holy Spirit', 'Blasphemy', 'Prayer', 'Gentiles', 'Salvation', 'Paul', 'Earthquake', 'Household', 'Roman Citizen', 'Sovereign', 'Judgment', 'Resurrection', 'Centurion'] },
     ];
+    const sameWords = (a, b) => a.length === b.length && a.every((w, i) => w.toLowerCase() === b[i].toLowerCase());
+    const presetFor = words => WORD_LISTS.find(l => l.link && sameWords(l.words, words));
+    const presetUrl = l => l.link + '?words=' + encodeURIComponent(l.words.join(','));
+    // The Word Bank link shows only while the words are exactly one of the built-in lists, so it always opens the right clues.
+    function renderBankLink(a, words) {
+      const list = presetFor(words);
+      a.hidden = !list;
+      if (list) a.href = presetUrl(list);
+    }
     const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     const ALL_DIRS = [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]];
     const HUES = [215, 355, 130, 40, 280, 180, 320, 20, 95, 250, 160, 60];
@@ -885,6 +898,7 @@
       renderBank();
       renderSource();
       renderSelection();
+      renderBankLink(document.getElementById('bankLink'), state.words);
     }
 
     // Pick a cell size so the whole grid fits in the board area.
@@ -991,6 +1005,7 @@
     function renderSummary() {
       const raw = wordsBox.value.split(/\r?\n/).map(w => w.trim()).filter(Boolean);
       const words = draftWords();
+      renderBankLink(document.getElementById('setupBankLink'), words);
       summary.classList.toggle('warn', !words.length);
       if (!words.length) { summary.textContent = (loadedNote ? loadedNote + ' ' : '') + 'Add at least one word of two or more letters.'; return; }
       let text = `${words.length} word${words.length === 1 ? '' : 's'}.`;

@@ -590,7 +590,11 @@
       });
       const done = allFlipped();
       nextBtn.hidden = !done;
-      flipAllBtn.hidden = done || state.round.length < 2;
+      // With one card the button stays as the clear call to action under the card.
+      const one = state.round.length === 1;
+      flipAllBtn.hidden = done;
+      flipAllBtn.textContent = one ? 'Flip card' : 'Flip all';
+      flipAllBtn.title = one ? 'Reveal the card (F)' : 'Reveal every card at once (F)';
       updateTimerUI();
       msgEl.textContent = done ? resultText() : (state.hints ? introText() : '');
     }

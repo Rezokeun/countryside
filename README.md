@@ -18,10 +18,10 @@ next. Everything is random each round so kids cannot learn a "safe" spot.
 | `pose.html` | Strike a Pose review game (see below) |
 | `scramble.html` | Word Scramble review game (see below) |
 | `wordsearch.html` | Word Search maker and game (see below) |
-| `acts-words.html` | Acts vocabulary picker: choose words by lesson, download a Word Scramble CSV, print a reference table |
+| `wordbank.html` | Word Bank: choose vocabulary by lesson, download or copy the words for Word Scramble, Word Search or Bingo, print a teacher reference with clues; a teacher prep tool, not shown to kids (`acts-words.html` redirects here) |
 | `bingo.html` | Bingo card creator and printer |
 | `sundayschool_colorpicker.html` | Color Picker game with four colors |
-| `sundayschool_colorpicker6.html` | Color Picker game with six colors |
+| `sundayschool_colorpicker6.html` | Color Picker game with six colors (not linked from the home page; open it by its address) |
 | `ding.mp3`, `jeopardy.mp3` | Sounds used by the games |
 
 Settings for each game are saved in the browser with `localStorage`, so they
@@ -160,7 +160,10 @@ are shown in place rather than mixed in. Long phrases shrink to fit the screen.
 
 - **Words.** Type one word or phrase per line, pick a built-in list such as
   "Various words from Acts" from the **Built-in lists…** menu, or click
-  **Load CSV file…** to fill the list from a file. The file's first column is used, or every cell
+  **Load CSV file…** to fill the list from a file. While the words are exactly
+  a built-in list, a **Word Bank ↗** link in the top bar (and one under the
+  word box in Setup) opens the Word Bank in a new tab with those words already
+  selected, so the clues and lessons are a click away. The file's first column is used, or every cell
   if the file is a single row. Commas, semicolons and tabs all work as
   separators. Check the list after loading and delete a heading row if there is
   one. Duplicates are skipped.
@@ -228,7 +231,9 @@ opened from, or "Not saved to a file yet".
 ### Setup options
 
 - **Words.** One word or phrase per line, a built-in list from the
-  **Built-in lists…** menu, or **Load CSV file…** as in Word Scramble. Spaces and punctuation are left out of the grid, so "Noah's Ark"
+  **Built-in lists…** menu, or **Load CSV file…** as in Word Scramble. With a
+  built-in list, the **Word Bank ↗** link opens the clues in a new tab, as in
+  Word Scramble. Spaces and punctuation are left out of the grid, so "Noah's Ark"
   is hidden as NOAHSARK. Words need at least two letters and at most 25;
   duplicates are skipped. Up to 40 words.
 - **Difficulty.** Easy is a 10×10 grid, Medium 15×15 and Hard 20×20.

@@ -68,6 +68,8 @@
     #showBar:hover, #showBar:focus-visible { opacity: 1; }
     #showBar[hidden] { display: none; }
     header a { color: var(--muted); text-decoration: none; font-size: .9rem; }
+    #bankLink { margin-right: 0 !important; padding: 7px 4px; }
+    #bankLink[hidden] { display: none; }
     header a:hover { color: var(--accent); }
     button {
       font: inherit; font-size: .9rem; padding: 7px 12px; border-radius: 7px; cursor: pointer;
@@ -178,6 +180,7 @@
   <header>
     <a href="index.html" title="Back to the list of all pages">← Home</a>
     <h1>Word Scramble</h1>
+    <a id="bankLink" target="_blank" rel="noopener" hidden title="Open the Word Bank in a new tab with these words selected, for the clues and lessons">Word Bank ↗</a>
     <button id="setupBtn">Setup</button>
     <button id="mixBtn" title="Mix the letters again (M)">Mix again</button>
     <button id="hideBar" title="Hide the top bar (H)" aria-label="Hide the top bar">▲</button>
@@ -216,6 +219,7 @@
         <input type="file" id="fileInput" accept=".csv,.txt,text/csv,text/plain">
       </div>
       <p class="summary" id="summary"></p>
+      <p class="help"><a id="setupBankLink" target="_blank" rel="noopener" hidden>Open these words in the Word Bank, with clues and lessons, in a new tab ↗</a></p>
       <p class="help">Type one word or phrase per line. A CSV file replaces the list with the words in its first column, or every cell if the file is a single row. You can edit the list after loading it, for example to remove a heading. Built-in lists fill the box the same way.</p>
 
       <h3>Order</h3>
@@ -246,8 +250,17 @@
     const SAMPLE = ['Bethlehem', 'Disciples', 'Moses', 'Noah', 'Prayer', 'Shepherd'];
     // Built-in word lists offered in Setup. Add one as { name, words } to show it in the list.
     const WORD_LISTS = [
-      { name: 'Various words from Acts', words: ['Ascension', 'Apostles', 'Jerusalem', 'Kingdom', 'Pentecost', 'Baptized', 'Forgiveness', 'Holy Spirit', 'Blasphemy', 'Prayer', 'Gentiles', 'Salvation', 'Paul', 'Earthquake', 'Household', 'Roman Citizen', 'Sovereign', 'Judgment', 'Resurrection', 'Centurion'] },
+      { name: 'Various words from Acts', link: 'wordbank.html', words: ['Ascension', 'Apostles', 'Jerusalem', 'Kingdom', 'Pentecost', 'Baptized', 'Forgiveness', 'Holy Spirit', 'Blasphemy', 'Prayer', 'Gentiles', 'Salvation', 'Paul', 'Earthquake', 'Household', 'Roman Citizen', 'Sovereign', 'Judgment', 'Resurrection', 'Centurion'] },
     ];
+    const sameWords = (a, b) => a.length === b.length && a.every((w, i) => w.toLowerCase() === b[i].toLowerCase());
+    const presetFor = words => WORD_LISTS.find(l => l.link && sameWords(l.words, words));
+    const presetUrl = l => l.link + '?words=' + encodeURIComponent(l.words.join(','));
+    // The Word Bank link shows only while the words are exactly one of the built-in lists, so it always opens the right clues.
+    function renderBankLink(a, words) {
+      const list = presetFor(words);
+      a.hidden = !list;
+      if (list) a.href = presetUrl(list);
+    }
     const isLetter = ch => /[\p{L}\p{N}]/u.test(ch);
 
     const defaultState = () => ({
@@ -401,6 +414,7 @@
     function render() {
       document.body.classList.toggle('no-hints', !state.hints);
       document.body.classList.toggle('caps', !!state.caps);
+      renderBankLink(document.getElementById('bankLink'), state.words);
       scrambledEl.innerHTML = '';
       answerEl.innerHTML = '';
       const word = currentWord();
@@ -710,6 +724,7 @@
     function renderSummary() {
       const raw = wordsBox.value.split(/\r?\n/).map(w => w.trim()).filter(Boolean);
       const words = draftWords();
+      renderBankLink(document.getElementById('setupBankLink'), words);
       summary.classList.toggle('warn', !words.length);
       if (!words.length) { summary.textContent = (loadedNote ? loadedNote + ' ' : '') + 'Add at least one word.'; return; }
       let text = `${words.length} word${words.length === 1 ? '' : 's'}.`;
