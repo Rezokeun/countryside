@@ -346,7 +346,15 @@
       { id: 'airplane', name: 'Airplane', head: [24, 34], lines: ['M32,40 L64,64', 'M10,62 L86,36', 'M64,64 L62,114', 'M64,64 L100,50'] },
       { id: 'chair',    name: 'Chair',    head: [40, 16], lines: ['M40,25 L40,62', 'M40,34 L84,34', 'M40,37 L82,42', 'M40,62 L74,62 L74,114', 'M40,62 L70,67 L70,114'] },
       { id: 'hero',     name: 'Hero',     head: [50, 16], lines: ['M50,25 L50,66', 'M50,32 L72,4', 'M50,32 L30,52 L46,62', 'M50,66 L34,114', 'M50,66 L66,114'] },
+      { id: 'teapot',   name: 'Teapot',   head: [61, 17], lines: ['M58,26 L50,66', 'M57,33 L32,45 L47,61', 'M57,33 L78,45 L93,27', 'M50,66 L45,114', 'M50,66 L55,114'] },
+      { id: 'muscles',  name: 'Muscles',  head: [50, 16], lines: ['M50,25 L50,66', 'M50,32 L20,30 L29,5', 'M50,32 L80,30 L71,5', 'M50,66 L37,114', 'M50,66 L63,114'] },
+      { id: 'robot',    name: 'Robot',    head: [50, 16], lines: ['M50,25 L50,66', 'M50,32 L24,32 L24,4', 'M50,32 L76,32 L76,60', 'M50,66 L43,114', 'M50,66 L57,114'] },
+      { id: 'salute',   name: 'Salute',   head: [50, 16], lines: ['M50,25 L50,66', 'M50,32 L77,37 L61,12', 'M50,32 L37,64', 'M50,66 L47,114', 'M50,66 L53,114'] },
+      { id: 'sleeping', name: 'Sleeping', head: [63, 21], lines: ['M57,29 L50,40 L50,66', 'M50,39 L72,54 L77,33', 'M50,39 L77,33', 'M50,66 L45,114', 'M50,66 L55,114'] },
+      { id: 'frog',     name: 'Frog',     head: [50, 42], lines: ['M50,51 L50,90', 'M50,90 L16,68 L22,112', 'M50,90 L84,68 L78,112', 'M50,58 L40,112', 'M50,58 L60,112'] },
     ];
+    // Shapes in the first release. A saved game that predates the `known` list has seen only these.
+    const ORIGINAL_SHAPES = ['pencil', 't', 'x', 'y', 'l', 'ball', 'tree', 'airplane', 'chair', 'hero'];
     const SHAPE_BY_ID = Object.fromEntries(SHAPES.map(s => [s.id, s]));
     const DEFAULT_ENABLED = SHAPES.map(s => s.id);
     const MAX_CARDS = 4;
@@ -370,6 +378,7 @@
     const defaultState = () => ({
       timer: { ...DEFAULT_TIMER },
       enabled: DEFAULT_ENABLED.slice(),  // shape ids (built-in or custom) that may be dealt
+      known: DEFAULT_ENABLED.slice(),    // built-in shapes this saved game has seen; ones added later start ticked
       custom: [],                        // { id, name } shapes the teacher typed in
       count: 4,                          // cards per round
       values: DEFAULT_VALUES.slice(),    // possible point values
@@ -432,12 +441,16 @@
         const s = JSON.parse(raw);
         if (!s || !Array.isArray(s.round)) return null;
         const custom = cleanCustom(s.custom);
+        // Built-in shapes added since this game was saved start ticked, like in a fresh game.
+        const seen = new Set(Array.isArray(s.known) ? s.known : ORIGINAL_SHAPES);
+        const added = DEFAULT_ENABLED.filter(id => !seen.has(id));
         const round = s.round.filter(c => c && typeof c.shape === 'string' && Number.isFinite(c.value)).slice(0, MAX_CARDS);
         const flipped = Array.isArray(s.flipped) ? round.map((_, i) => !!s.flipped[i]) : round.map(() => false);
         return {
           ...defaultState(), ...s,
           custom,
-          enabled: cleanEnabled(s.enabled, custom),
+          enabled: [...new Set([...cleanEnabled(s.enabled, custom), ...added])],
+          known: DEFAULT_ENABLED.slice(),
           values: cleanValues(s.values),
           count: cleanCount(s.count),
           spread: !!s.spread,
