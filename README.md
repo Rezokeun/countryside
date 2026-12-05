@@ -1,25 +1,32 @@
-# Countryside Sunday School Games
+# Lesson Review Games
 
-A small set of review games for a Sunday school class, built to run on a
-projector. Each game is a single HTML file with no build step and no server
+Games and teacher tools for reviewing a lesson with a class, built to run on
+a projector. Each page is a single HTML file with no build step and no server
 requirements, so the site can be hosted anywhere static files are served,
 including GitHub Pages. Open `index.html` to see the list of pages.
 
-The games share one idea: the teacher asks a review question, kids answer by
-physically moving to a spot in the room, and the page decides what happens
-next. Everything is random each round so kids cannot learn a "safe" spot.
+There are three kinds of page:
+
+- **Movement games** (Card Flip, Strike a Pose, Color Picker). The teacher
+  asks a review question, kids answer by moving to a spot in the room or
+  striking a pose, and the page decides what happens next. Everything is
+  random each round so kids cannot learn a "safe" spot.
+- **Word games** (Word Scramble, Word Search). Vocabulary from the lesson,
+  played on the projector or, for Word Search, printed as a worksheet.
+- **Teacher tools** (Word Bank, Bingo Card Creator). Pick words and clues by
+  lesson and feed them to the games, or print bingo cards.
 
 ## Pages
 
 | File | What it is |
 | --- | --- |
-| `index.html` | Landing page that links to every game |
+| `index.html` | Home page that links to every game and tool |
 | `cardflip.html` | Card Flip review game (see below) |
 | `pose.html` | Strike a Pose review game (see below) |
 | `scramble.html` | Word Scramble review game (see below) |
 | `wordsearch.html` | Word Search maker and game (see below) |
 | `wordbank.html` | Word Bank: choose vocabulary by lesson, download or copy the words for Word Scramble, Word Search or Bingo, print a teacher reference with clues; a teacher prep tool, not shown to kids (`acts-words.html` redirects here) |
-| `bingo.html` | Bingo card creator and printer |
+| `bingo.html` | Bingo card creator and printer, with ready-made Acts sets |
 | `sundayschool_colorpicker.html` | Color Picker game with four colors |
 | `sundayschool_colorpicker6.html` | Color Picker game with six colors (not linked from the home page; open it by its address) |
 | `ding.mp3`, `jeopardy.mp3` | Sounds used by the games |
@@ -177,8 +184,9 @@ it back, as in the other games.
 
 ## Word Search
 
-Type a word list and the page builds a word search from it. Play it on the
-projector, or print it as a worksheet with an optional answer key.
+Type a word list, pick a built-in one, or open a ready-made puzzle, and the
+page builds a word search. Play it on the projector, or print it as a
+worksheet with an optional answer key.
 
 ### Playing on screen
 
@@ -261,6 +269,30 @@ came from, or "Not saved to a file yet".
 The ▲ button hides the top bar and the faint **Menu** tab or the H key brings
 it back, as in the other games.
 
+## Word Bank
+
+A teacher's tool for preparing the word games. It is not meant for the
+projector. It holds the vocabulary from the Acts lessons, each word with a
+read-aloud clue, grouped by lesson.
+
+- **Pick words.** Choose a lesson from the dropdown, or show all lessons, and
+  tick words. Each lesson header has its own "select all" and "clear" links
+  and a count. Your selection is remembered on that computer.
+- **Selected.** The second tab lists the chosen words with their clues,
+  grouped by lesson, with an ✕ to drop one. **Clear selection** beside the
+  tabs empties the whole list; it needs a second click within a few seconds.
+- **Download word list** saves a CSV with one word per line that loads
+  straight into Word Scramble or Word Search. **Copy words** puts the same
+  list on the clipboard for pasting into any game's word box, Bingo included.
+- **Print reference** prints the selected words with their clues, for the
+  teacher to read from during a game. **Download reference** saves the same
+  as a CSV with word, clue and lesson columns.
+- A link of the form `wordbank.html?words=Ascension,Apostles` opens the page
+  with those words selected and the Selected tab showing. That is what the
+  **Word Bank ↗** link in Word Scramble and Word Search does when a built-in
+  list is in use. Words not in the bank are ignored. The old address,
+  `acts-words.html`, forwards here with the same words.
+
 ## Bingo Card Creator
 
 Build 5×5 or 6×6 bingo cards from words or images and print as many unique
@@ -268,6 +300,9 @@ cards as you need.
 
 - Create a named set, then fill the squares by typing, pasting a list of
   words one per line, or adding images with captions.
+- **Presets** are ready-made sets, currently "Acts 1-9 Review" in 5×5 and
+  6×6. Opening one loads a copy into the editor; press **Save set** to keep
+  it with your saved sets.
 - Sets are saved in the browser. **Export file** downloads a set, images
   included, as a `.bingo.json` file you can back up or import on another
   computer with **Import file**.
@@ -285,9 +320,11 @@ plays. Set the countdown length in the box before pressing Start.
 ## Hosting and limits
 
 The pages are served from a hosted site, so there is no way to add files
-next to them after the fact. Everything a game needs, including sounds, is
-either in this repo or generated in the browser. Dark mode follows the
-system setting.
+next to them after the fact. Everything a game needs, including sounds and
+the built-in word lists and puzzles, is either in this repo or generated in
+the browser. Dark mode follows the system setting. The games are laid out
+for a projector first; Word Search also works on a phone, where the grid
+stays at the top of the screen while the word list scrolls beneath it.
 
 ## Development
 
