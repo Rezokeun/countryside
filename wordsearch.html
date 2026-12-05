@@ -216,7 +216,8 @@
     .pover { position: absolute; left: 2mm; top: 2mm; width: calc(var(--ps) * var(--n)); height: calc(var(--ps) * var(--n)); fill: none; stroke: #000; stroke-width: .09; }
     .pbank {
       list-style: none; padding: 0; margin: 5mm auto 0; max-width: 180mm;
-      columns: 3; column-gap: 6mm; text-align: left; font-size: 12pt; text-transform: uppercase; letter-spacing: .03em;
+      /* A grid filled column by column, not CSS columns: Safari drops multi-column layout when printing. */
+      display: grid; grid-auto-flow: column; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 6mm; text-align: left; font-size: 12pt; text-transform: uppercase; letter-spacing: .03em;
     }
     .pbank li { break-inside: avoid; padding: 0; line-height: 5.6mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pfoot { margin-top: 4mm; font-size: 9pt; color: #555; }
@@ -1242,8 +1243,10 @@
       sec.appendChild(pg);
       if (state.printBank || answer) {
         const ul = document.createElement('ul'); ul.className = 'pbank';
-        ul.style.columns = layout.cols; ul.style.fontSize = layout.fontPt + 'pt';
         const words = bankOrder().filter(i => state.placed[i]);
+        ul.style.gridTemplateColumns = `repeat(${layout.cols}, minmax(0, 1fr))`;
+        ul.style.gridTemplateRows = `repeat(${Math.max(1, Math.ceil(words.length / layout.cols))}, auto)`;
+        ul.style.fontSize = layout.fontPt + 'pt';
         for (const i of words) { const li = document.createElement('li'); li.textContent = state.words[i]; li.style.lineHeight = layout.lineMm + 'mm'; ul.appendChild(li); }
         sec.appendChild(ul);
       }
