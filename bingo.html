@@ -7,7 +7,16 @@
 <style>
   :root {
     --bg: #f6f7f9; --card: #fff; --text: #1c1e21; --muted: #5f6368;
-    --accent: #3b6ef5; --accent-text: #fff; --border: #d9dde3; --danger: #d64545;
+    --accent: #3b6ef5; --accent-text: #fff; --border: #e1e4e8; --danger: #d64545;
+    --active: #eef3ff; --thumb: #eceef1; --card-frame: #222;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #121417; --card: #1c1f24; --text: #e8eaed; --muted: #9aa0a6;
+      --accent: #7aa2ff; --border: #2b2f36; --danger: #ff7b7b;
+      --active: #232b3d; --thumb: #121417; --card-frame: #3a3f47;
+    }
   }
   * { box-sizing: border-box; }
   body {
@@ -20,7 +29,8 @@
     padding: 14px 20px; background: var(--card); border-bottom: 1px solid var(--border);
   }
   header h1 { font-size: 1.2rem; margin: 0; }
-  header a { color: var(--accent); text-decoration: none; font-size: .9rem; }
+  header a { color: var(--muted); text-decoration: none; font-size: .9rem; }
+  header a:hover { color: var(--accent); }
   main {
     display: grid; grid-template-columns: 260px 1fr 1fr; gap: 16px;
     padding: 16px 20px; max-width: 1500px; margin: 0 auto;
@@ -33,6 +43,7 @@
     font: inherit; font-size: .9rem; padding: 7px 12px; border-radius: 7px; cursor: pointer;
     border: 1px solid var(--border); background: var(--card); color: var(--text);
   }
+  button:hover:not(:disabled), .filebtn:hover { border-color: var(--accent); }
   button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
   button.danger { color: var(--danger); }
   button:disabled { opacity: .5; cursor: default; }
@@ -41,8 +52,10 @@
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
   input[type=text], textarea {
     font: inherit; padding: 7px 10px; border: 1px solid var(--border); border-radius: 7px;
-    background: var(--card); color: var(--text); width: 100%;
+    background: var(--bg); color: var(--text); width: 100%;
   }
+  input[type=text]:focus, textarea:focus, #copies:focus { outline: none; border-color: var(--accent); }
+  input[type=radio], input[type=checkbox] { accent-color: var(--accent); }
   textarea { min-height: 80px; resize: vertical; }
   label.inline { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; }
   .hint { color: var(--muted); font-size: .82rem; margin: 4px 0 12px; }
@@ -53,7 +66,7 @@
     display: flex; align-items: center; gap: 8px; padding: 8px 10px;
     border: 1px solid var(--border); border-radius: 7px; cursor: pointer;
   }
-  #setList li.active { border-color: var(--accent); background: #eef3ff; }
+  #setList li.active { border-color: var(--accent); background: var(--active); }
   #setList li .name { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #setList li .meta { color: var(--muted); font-size: .8rem; }
   #setList li button { padding: 2px 7px; font-size: .8rem; }
@@ -65,7 +78,7 @@
   }
   .cell-edit .num { font-size: .75rem; color: var(--muted); }
   .cell-edit .thumb {
-    height: 70px; border-radius: 5px; background: #eee center/contain no-repeat;
+    height: 70px; border-radius: 5px; background: var(--thumb) center/contain no-repeat;
     display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: .75rem;
   }
   .cell-edit .tools { display: flex; gap: 4px; }
@@ -73,11 +86,12 @@
 
   /* Card preview */
   .bcard {
-    display: grid; gap: 4px; background: #222; padding: 4px; border-radius: 6px;
+    display: grid; gap: 4px; background: var(--card-frame); padding: 4px; border-radius: 6px;
     aspect-ratio: 1 / 1; width: 100%; max-width: 640px; margin: 0 auto;
   }
   .bcard .sq {
-    background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    /* Squares stay white with dark text in both themes: the preview shows the printed page. */
+    background: #fff; color: #1c1e21; display: flex; flex-direction: column; align-items: center; justify-content: center;
     text-align: center; padding: 4px; overflow: hidden; font-weight: 600; border-radius: 3px;
     overflow-wrap: normal; word-break: normal; hyphens: manual;
   }
@@ -86,7 +100,7 @@
   .bcard .sq img + .txt { margin-top: 2px; }
   .bcard .sq.free { background: #ffe58a; }
   .btitle { text-align: center; font-size: 1.4rem; font-weight: 700; margin: 0 0 10px; letter-spacing: .05em; }
-  #copies { width: 64px; font: inherit; padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; }
+  #copies { width: 64px; font: inherit; padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); color: var(--text); }
 
   /* Print sheets: one shuffled card per page. Kept offscreen at print width so text can be fitted. */
   #printSheets { position: absolute; left: -20000px; top: 0; width: 180mm; visibility: hidden; }
@@ -100,7 +114,7 @@
 
   @media print {
     @page { margin: 12mm; }
-    body { background: #fff; }
+    body { background: #fff; color: #000; }
     header, main { display: none !important; }
     #printSheets { position: static; width: auto; visibility: visible; }
     .sheet { page-break-after: always; break-after: page; display: flex; flex-direction: column; align-items: center; }

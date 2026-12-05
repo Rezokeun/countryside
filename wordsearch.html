@@ -122,6 +122,7 @@
     .word.done .dot { border-color: transparent; }
     .word.revealed .dot { background: transparent !important; border: 2px dashed var(--dot); }
     .word.missing { opacity: .5; cursor: default; }
+    #source { color: var(--muted); font-size: .8rem; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #status { color: var(--muted); font-size: .95rem; line-height: 1.4; min-height: 1.4em; }
     #status strong { color: var(--text); }
     .bankActions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -154,6 +155,8 @@
     .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
     .help { color: var(--muted); font-size: .85rem; margin: 6px 0 0; line-height: 1.4; }
     .warn { color: #d93025; }
+    .choice { border: 1px solid var(--border); border-radius: 10px; padding: 4px 14px 12px; margin-top: 12px; }
+    .choice h3 { margin-top: 10px; }
     #fileInput, #puzzleInput { display: none; }
 
     @media (max-width: 760px) {
@@ -203,6 +206,7 @@
     <a href="index.html">All pages</a>
     <button id="setupBtn">Setup</button>
     <button id="newBtn" title="Make a new puzzle from the same words (N)">New puzzle</button>
+    <button id="fileBtn" title="Save this puzzle to a file, or open a saved one (S)">Puzzle file…</button>
     <button id="printBtn" title="Print the puzzle and an optional answer key (P)">Print…</button>
     <button id="hideBar" title="Hide the top bar (H)" aria-label="Hide the top bar">▲</button>
   </header>
@@ -219,6 +223,7 @@
     <aside id="bank" aria-label="Word list">
       <h2>Find these words</h2>
       <ul id="wordList"></ul>
+      <p id="source"></p>
       <p id="status"></p>
       <div class="bankActions">
         <button id="showAllBtn" title="Show every word that has not been found yet">Show all</button>
@@ -241,12 +246,7 @@
       <p class="summary" id="summary"></p>
       <p class="help">Type one word or phrase per line. Spaces and punctuation are left out of the grid, so “Noah's Ark” is hidden as NOAHSARK. A CSV file replaces the list with the words in its first column, or every cell if the file is a single row.</p>
 
-      <h3>Saved puzzle</h3>
-      <div class="row">
-        <button type="button" id="loadPuzzle">Load puzzle file…</button>
-        <input type="file" id="puzzleInput" accept=".json,application/json">
-      </div>
-      <p class="help">Brings back a puzzle saved with <strong>Download puzzle file</strong> in the Print dialog, with exactly the same grid as the printout. It replaces the words and settings above and starts right away.</p>
+      <p class="help">Have a saved puzzle file? Close this and use <strong>Puzzle file…</strong> in the top bar instead, so you get the exact grid that was saved.</p>
 
       <h3>Grid</h3>
       <div class="row">
@@ -292,12 +292,40 @@
       <h3>Answer key</h3>
       <div class="row"><label><input type="checkbox" id="pAnswer"> Add one answer key page with the words circled</label></div>
       <p class="help" id="pSummary"></p>
-      <h3>Keep this puzzle</h3>
-      <div class="row"><button type="button" id="downloadPuzzle">Download puzzle file</button></div>
-      <p class="help">Saves the words, settings and this exact grid as a small file. Load it later with <strong>Load puzzle file…</strong> in Setup, on any computer, and the screen will match what you printed. The file does not change the words or settings used by New puzzle later.</p>
+      <p class="help">To play this exact puzzle on screen later, save it with <strong>Puzzle file…</strong> in the top bar and keep the file with your printout.</p>
       <div class="actions">
         <button id="cancelPrint">Cancel</button>
         <button id="doPrint" class="primary">Print</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="fileDlg" class="modal" hidden>
+    <div class="panel">
+      <h2>Puzzle file</h2>
+      <p class="help" style="margin:0 0 6px">A puzzle file holds the words, the settings and the exact grid, so the same puzzle can be played on any computer and will match a printout.</p>
+
+      <div class="choice">
+        <h3>Save this puzzle</h3>
+        <div class="row">
+          <button type="button" id="savePuzzle" class="primary">Save this puzzle</button>
+          <span class="help" id="saveName" style="margin:0"></span>
+        </div>
+        <p class="help">Downloads a small file. Keep it with your printout. Opening it later gives exactly this grid.</p>
+      </div>
+
+      <div class="choice">
+        <h3>Open a saved puzzle</h3>
+        <div class="row">
+          <button type="button" id="openPuzzle">Open a saved puzzle…</button>
+          <input type="file" id="puzzleInput" accept=".json,application/json">
+        </div>
+        <p class="help">Replaces the puzzle on screen with the one in the file and starts fresh. Your word list and settings become the ones from the file.</p>
+        <p class="help warn" id="fileError"></p>
+      </div>
+
+      <div class="actions">
+        <button id="closeFile">Close</button>
       </div>
     </div>
   </div>
@@ -329,6 +357,7 @@
       sound: true,
       hints: true,
       title: 'Word Search', printBank: true, printName: true, printAnswer: true, copies: 1,
+      source: '',           // file name the puzzle was opened from, if any
       grid: [],             // array of rows, each an array of single letters
       placed: [],           // per word: {r, c, dr, dc, len} or null if it did not fit
       found: {},            // word index -> [r1, c1, r2, c2] of the cells the class selected
@@ -452,6 +481,7 @@
       state.found = {};
       state.revealed = [];
       state.note = note;
+      state.source = '';
       clearSelection();
       save();
     }
@@ -480,6 +510,7 @@
         out.title = typeof s.title === 'string' ? s.title.slice(0, 80) : d.title;
         out.copies = Number.isInteger(s.copies) && s.copies >= 1 && s.copies <= 60 ? s.copies : 1;
         out.note = typeof s.note === 'string' ? s.note : '';
+        out.source = typeof s.source === 'string' ? s.source : '';
         out.grid = Array.isArray(s.grid) ? s.grid : [];
         out.placed = Array.isArray(s.placed) ? s.placed : [];
         out.found = s.found && typeof s.found === 'object' ? s.found : {};
@@ -536,23 +567,33 @@
       for (const k of ['sound', 'hints', 'printBank', 'printName', 'printAnswer']) cand[k] = state[k];
       return cand;
     }
-    function downloadPuzzle() {
-      const stem = (state.title || 'word-search').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'word-search';
+    const puzzleFileName = () => ((state.title || 'word-search').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'word-search') + '.wordsearch.json';
+    function savePuzzle() {
+      const name = puzzleFileName();
       const blob = new Blob([puzzleFileText()], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url; a.download = stem + '.wordsearch.json';
+      a.href = url; a.download = name;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+      state.source = name;
+      save();
+      renderSource();
     }
     function applyPuzzle(cand, name) {
       state = cand;
       firstRun = false;
       clearSelection();
-      state.note = name ? `Loaded ${name}.` : '';
+      state.note = '';
+      state.source = name || '';
       save();
       closeSetup();
       render();
+    }
+    function renderSource() {
+      const el = document.getElementById('source');
+      el.textContent = state.grid.length ? (state.source ? `Puzzle file: ${state.source}` : 'Not saved to a file yet') : '';
+      el.title = state.source ? 'This puzzle was saved to or opened from this file' : 'Use Puzzle file… in the top bar to save it';
     }
 
     // ---------- selection ----------
@@ -781,7 +822,7 @@
       }
       statusEl.append(strong, document.createTextNode(text));
       if (state.note) {
-        const n = document.createElement('div'); n.className = state.note.startsWith('Loaded') ? '' : 'warn'; n.textContent = state.note;
+        const n = document.createElement('div'); n.className = 'warn'; n.textContent = state.note;
         statusEl.appendChild(n);
       }
     }
@@ -789,6 +830,7 @@
       document.body.classList.toggle('lower', !!state.lower);
       renderGrid();
       renderBank();
+      renderSource();
       renderSelection();
     }
 
@@ -840,11 +882,12 @@
     document.addEventListener('keydown', e => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.target instanceof Element && e.target.matches('input, select, textarea')) return;
-      if (!setup.hidden || !printDlg.hidden) return;
+      if (!setup.hidden || !printDlg.hidden || !fileDlg.hidden) return;
       if (e.key === 'Escape') { if (sel.length) { clearSelection(); renderSelection(); } return; }
       const k = e.key.toUpperCase();
       if (k === 'N') newPuzzle();
       else if (k === 'P') { e.preventDefault(); openPrint(); }
+      else if (k === 'S') { e.preventDefault(); openFile(); }
       else if (k === 'H') setBarHidden(!document.body.classList.contains('bar-hidden'));
     });
 
@@ -916,22 +959,6 @@
       reader.readAsText(file);
     });
     document.getElementById('clearWords').addEventListener('click', () => { wordsBox.value = ''; loadedNote = ''; renderSummary(); wordsBox.focus(); });
-
-    const puzzleInput = document.getElementById('puzzleInput');
-    document.getElementById('loadPuzzle').addEventListener('click', () => { puzzleInput.value = ''; puzzleInput.click(); });
-    puzzleInput.addEventListener('change', () => {
-      const file = puzzleInput.files && puzzleInput.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const cand = puzzleFromText(String(reader.result || ''));
-        if (typeof cand === 'string') { loadedNote = `${file.name}: ${cand}`; renderSummary(); return; }
-        applyPuzzle(cand, file.name);
-      };
-      reader.onerror = () => { loadedNote = `Could not read ${file.name}.`; renderSummary(); };
-      reader.readAsText(file);
-    });
-    document.getElementById('downloadPuzzle').addEventListener('click', () => { readPrintForm(); downloadPuzzle(); });
 
     const $ = id => document.getElementById(id);
     function openSetup() {
@@ -1060,7 +1087,39 @@
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
       if (!printDlg.hidden) closePrint();
+      else if (!fileDlg.hidden) closeFile();
       else if (!setup.hidden && !firstRun) closeSetup();
+    });
+
+    // ---------- puzzle file dialog ----------
+    const fileDlg = document.getElementById('fileDlg');
+    const puzzleInput = document.getElementById('puzzleInput');
+    const fileError = document.getElementById('fileError');
+    function openFile() {
+      fileError.textContent = '';
+      $('saveName').textContent = state.grid.length ? `Saves as ${puzzleFileName()}` : '';
+      $('savePuzzle').disabled = !state.grid.length;
+      fileDlg.hidden = false;
+      $('savePuzzle').focus();
+    }
+    function closeFile() { fileDlg.hidden = true; }
+    $('fileBtn').addEventListener('click', openFile);
+    $('closeFile').addEventListener('click', closeFile);
+    fileDlg.addEventListener('click', e => { if (e.target === fileDlg) closeFile(); });
+    $('savePuzzle').addEventListener('click', () => { savePuzzle(); closeFile(); });
+    $('openPuzzle').addEventListener('click', () => { puzzleInput.value = ''; puzzleInput.click(); });
+    puzzleInput.addEventListener('change', () => {
+      const file = puzzleInput.files && puzzleInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const cand = puzzleFromText(String(reader.result || ''));
+        if (typeof cand === 'string') { fileError.textContent = `${file.name}: ${cand}`; return; }
+        applyPuzzle(cand, file.name);
+        closeFile();
+      };
+      reader.onerror = () => { fileError.textContent = `Could not read ${file.name}.`; };
+      reader.readAsText(file);
     });
 
     // ---------- top bar ----------

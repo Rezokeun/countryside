@@ -190,7 +190,8 @@ projector, or print it as a worksheet with an optional answer key.
   the grid and is crossed off with a "shown" tag. Click it again to hide it.
 - **Show all** reveals every word that has not been found yet. **Start over**
   clears the found and shown words so the same puzzle can be played again.
-- **New puzzle** (or N) makes a different layout from the same words.
+- **New puzzle** (or N) makes a different layout from the same words. To
+  keep a layout, see Puzzle files below.
 - The status line counts found and shown words separately.
 
 ### Printing
@@ -202,15 +203,21 @@ page with the words circled. The dialog says how many pages that comes to.
 Each copy fills one page and the answer key, if ticked, is the last page.
 Browser printing (Cmd/Ctrl+P) uses the same choices.
 
-### Keeping a puzzle
+### Puzzle files
 
 Every click on **New puzzle**, and every change to the words or settings,
 builds a different random grid, so a word list alone will not bring back the
-puzzle you printed. To keep one, click **Download puzzle file** in the Print
-dialog. The file holds the words, settings and the exact grid. Later, on any
-computer, click **Load puzzle file…** in Setup to get the same grid back so
-the screen matches the printout. The file does not include found or shown
-words, so the loaded puzzle starts fresh.
+puzzle you printed. Click **Puzzle file…** in the top bar (or S) to keep one:
+
+- **Save this puzzle** downloads a small file named after the title, such as
+  `acts-lesson-4.wordsearch.json`, holding the words, settings and the exact
+  grid. Keep it with the printout.
+- **Open a saved puzzle…** replaces the puzzle on screen with the one from a
+  file, on any computer, so the screen matches the paper. The file does not
+  include found or shown words, so it starts fresh.
+
+The word list panel shows which file the current puzzle was saved to or
+opened from, or "Not saved to a file yet".
 
 ### Setup options
 

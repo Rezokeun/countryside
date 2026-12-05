@@ -123,7 +123,10 @@
 <body>
   <main>
     <header class="no-print">
-      <h1>Acts Word List</h1>
+      <div style="display:flex; align-items:baseline; gap:14px; flex-wrap:wrap">
+        <h1>Acts Word List</h1>
+        <a href="index.html">All pages</a>
+      </div>
       <p class="sub">Vocabulary from the Acts lessons with read-aloud clues. Pick the words you want, download them as a CSV for <a href="scramble.html">Word Scramble</a>, and print the reference table for the kids.</p>
     </header>
 
@@ -173,6 +176,10 @@
       { id: 32, title: 'Saul is converted', ref: 'Acts 9:1–31' },
       { id: 34, title: 'God frees Peter from prison', ref: 'Acts 12:1–24' },
       { id: 35, title: 'The Gentiles are saved by faith alone', ref: 'Acts 15:1–35' },
+      { id: 36, title: 'The Philippian jailer is saved', ref: 'Acts 16:16–40' },
+      { id: 37, title: 'Paul preaches in Athens', ref: 'Acts 17:16–34' },
+      // From the Acts EC/EL book, which numbers its lessons separately.
+      { id: 'ec-el-15', label: 'Acts EC/EL 15', title: 'Paul is an example of Christ', ref: 'Acts 20–23' },
     ];
 
     // [lesson, word, clue]
@@ -272,10 +279,65 @@
       [35, 'Letter', 'What the council sent to Antioch to explain its decision'],
       [35, 'Abraham', 'The man God made His covenant with long before the Law was given'],
       [35, 'Free Gift', 'What salvation is because Jesus already paid the full price'],
+      [36, 'Philippi', 'The city in Macedonia where Paul and Silas were thrown in prison'],
+      [36, 'Silas', 'The partner who traveled with Paul and sang with him in prison'],
+      [36, 'Jailer', 'The man in charge of the prison who asked, "What must I do to be saved?"'],
+      [36, 'Earthquake', 'What God sent to burst the prison doors open and make the chains fall off'],
+      [36, 'Demon', 'The evil spirit Paul cast out of the slave girl in the name of Jesus'],
+      [36, 'Slave Girl', 'The fortune-teller who followed Paul and Silas and made money for her owners'],
+      [36, 'Greed', 'The love of money that made the owners of the slave girl so angry'],
+      [36, 'Magistrates', 'The city officials who had Paul and Silas beaten and locked up without a trial'],
+      [36, 'Stocks', 'What held the feet of Paul and Silas and stretched their legs apart in prison'],
+      [36, 'Hymns', 'Songs of praise Paul and Silas sang through the night in prison'],
+      [36, 'Sword', 'What the jailer drew to kill himself when he thought the prisoners had escaped'],
+      [36, 'Believe', 'To trust who Jesus is and accept what He has done for you'],
+      [36, 'Household', 'The whole family of the jailer, who all believed and were baptized'],
+      [36, 'Rejoice', 'What the jailer did with his whole family after he believed in God'],
+      [36, 'Roman Citizen', 'What Paul was, which made it against the law to beat him without a trial'],
+      [36, 'Justice', 'What Paul demanded from the magistrates to protect other Christians'],
+      [36, 'Lydia', 'The woman in Philippi who believed the gospel and whom Paul and Silas visited before leaving'],
+      [37, 'Athens', 'The famous Greek city with streets full of statues of gods'],
+      [37, 'Areopagus', 'The famous court in Athens where Paul preached about who God really is'],
+      [37, 'Mars Hill', 'Another name for the Areopagus'],
+      [37, 'Unknown God', 'Paul said, "What you worship as unknown, this I proclaim to you"'],
+      [37, 'Provoked', 'How Paul felt in his spirit when he saw all the idols in the city'],
+      [37, 'Marketplace', 'Where Paul went to talk with anyone who would listen'],
+      [37, 'Statues', 'Images of pretend gods that filled the streets of Athens'],
+      [37, 'Creator', 'God made the world and everything in it, so He is this'],
+      [37, 'Owner', 'Because God made everything, He is this, the Lord of heaven and earth'],
+      [37, 'Transcendent', 'God is greater than the world, not a part of it, and does not depend on it'],
+      [37, 'Sovereign', 'Completely in control of the world'],
+      [37, 'Immanent', 'God is present in the world and very close to us all the time'],
+      [37, 'Judgment', 'What is coming, so God calls all people to repent'],
+      [37, 'Resurrection', 'Jesus coming back to life, which proves the gospel is true'],
+      [37, 'Poet', 'Paul quoted a Greek one to connect with the people of Athens'],
+      [37, 'Stoics', 'Thinkers in Athens who believed the world itself was god'],
+      [37, 'Epicureans', 'Thinkers in Athens who believed the gods were not interested in people'],
+      ['ec-el-15', 'Ephesus', 'The city where Paul spent three years teaching the Word of God'],
+      ['ec-el-15', 'Miletus', 'The coastal city where Paul sent for the elders from Ephesus'],
+      ['ec-el-15', 'Agabus', 'The prophet who tied up his own hands and feet to show what would happen to Paul'],
+      ['ec-el-15', 'Belt', 'What Agabus took from Paul to act out his message'],
+      ['ec-el-15', 'Prophecy', 'A message from the Holy Spirit about what would happen to Paul in Jerusalem'],
+      ['ec-el-15', 'Imitate', 'To copy someone, as Paul said: "___ me, just as I also ___ Christ"'],
+      ['ec-el-15', 'Role Model', 'A person other people look up to and try to be like'],
+      ['ec-el-15', 'Commitment', 'Loyalty to a task or person'],
+      ['ec-el-15', 'Eager', 'Always ready to obey happily and quickly'],
+      ['ec-el-15', 'Humility', 'How Paul served the Lord while he was in Ephesus'],
+      ['ec-el-15', 'Offering', 'The money Paul collected in Greece for the poor saints in Jerusalem'],
+      ['ec-el-15', 'Race', 'What Paul called his life and ministry, which he wanted to finish with joy'],
+      ['ec-el-15', 'Riot', 'A crowd of people who are out of control'],
+      ['ec-el-15', 'Lysias', 'The Roman commander whose soldiers stopped the crowd from beating Paul'],
+      ['ec-el-15', 'Centurion', 'A Roman officer who commanded one hundred soldiers'],
+      ['ec-el-15', 'Barracks', 'Where the soldiers carried Paul to protect him from the crowd'],
+      ['ec-el-15', 'Testify', 'To tell others what you have seen and heard about Jesus'],
+      ['ec-el-15', 'Good Cheer', 'What Jesus told Paul to be of the night He stood by him'],
+      ['ec-el-15', 'Rome', 'The city where Jesus said Paul must also bear witness'],
+      ['ec-el-15', 'Spain', 'The faraway place Paul hoped to reach with the gospel someday'],
     ].map(([lesson, word, clue], i) => ({ id: i, lesson, word, clue }));
 
     const STORE = 'actsWords.selected';
     const lessonById = Object.fromEntries(LESSONS.map(l => [l.id, l]));
+    const lessonName = l => l.label || `Lesson ${l.id}`;
     let selected = new Set();
     try {
       const saved = JSON.parse(localStorage.getItem(STORE) || '[]');
@@ -286,7 +348,7 @@
     // ---------- lesson dropdown ----------
     const lessonSelect = document.getElementById('lessonSelect');
     lessonSelect.innerHTML = '<option value="all">All lessons</option>' +
-      LESSONS.map(l => `<option value="${l.id}">Lesson ${l.id}: ${l.title} (${l.ref})</option>`).join('');
+      LESSONS.map(l => `<option value="${l.id}">${lessonName(l)}: ${l.title} (${l.ref})</option>`).join('');
     try {
       const v = localStorage.getItem('actsWords.lesson');
       if (v && [...lessonSelect.options].some(o => o.value === v)) lessonSelect.value = v;
@@ -309,7 +371,7 @@
           const l = lessonById[w.lesson];
           const n = WORDS.filter(x => x.lesson === w.lesson).length;
           const on = WORDS.filter(x => x.lesson === w.lesson && selected.has(x.word)).length;
-          html += `<tr class="group"><th colspan="4">Lesson ${l.id}: ${l.title}<span>${l.ref}</span>` +
+          html += `<tr class="group"><th colspan="4">${lessonName(l)}: ${l.title}<span>${l.ref}</span>` +
             `<a href="#" data-lesson="${l.id}" data-act="all">select all</a>` +
             `<a href="#" data-lesson="${l.id}" data-act="none">clear</a>` +
             `<span class="lesson-count" data-lesson="${l.id}">${on} of ${n} selected</span></th></tr>`;
@@ -318,7 +380,7 @@
         const on = selected.has(w.word);
         html += `<tr class="row${on ? ' on' : ''}" data-word="${esc(w.word)}">` +
           `<td class="check"><input type="checkbox" ${on ? 'checked' : ''} aria-label="Select ${esc(w.word)}"></td>` +
-          `<td class="word">${esc(w.word)}</td><td>${esc(w.clue)}</td><td class="lesson">Lesson ${w.lesson}</td></tr>`;
+          `<td class="word">${esc(w.word)}</td><td>${esc(w.clue)}</td><td class="lesson">${lessonName(lessonById[w.lesson])}</td></tr>`;
       }
       tbody.innerHTML = html;
       updateCounts();
@@ -329,8 +391,8 @@
       const a = e.target.closest('a[data-lesson]');
       if (a) {
         e.preventDefault();
-        const lesson = Number(a.dataset.lesson);
-        WORDS.filter(w => w.lesson === lesson).forEach(w => a.dataset.act === 'all' ? selected.add(w.word) : selected.delete(w.word));
+        const lesson = a.dataset.lesson;
+        WORDS.filter(w => String(w.lesson) === lesson).forEach(w => a.dataset.act === 'all' ? selected.add(w.word) : selected.delete(w.word));
         save(); renderTable(); return;
       }
       const tr = e.target.closest('tr.row');
@@ -348,8 +410,8 @@
     function updateCounts() {
       document.getElementById('count').textContent = `${selected.size} of ${WORDS.length} selected`;
       document.querySelectorAll('.lesson-count').forEach(el => {
-        const lesson = Number(el.dataset.lesson);
-        const all = WORDS.filter(x => x.lesson === lesson);
+        const lesson = el.dataset.lesson;
+        const all = WORDS.filter(x => String(x.lesson) === lesson);
         el.textContent = `${all.filter(x => selected.has(x.word)).length} of ${all.length} selected`;
       });
       const any = selected.size > 0;
@@ -373,7 +435,7 @@
         if (w.lesson !== lastLesson) {
           if (lastLesson !== null) html += '</tbody></table>';
           const l = lessonById[w.lesson];
-          html += `<h3>Lesson ${l.id}: ${l.title} <span style="color:var(--muted);font-weight:400">(${l.ref})</span></h3>` +
+          html += `<h3>${lessonName(l)}: ${l.title} <span style="color:var(--muted);font-weight:400">(${l.ref})</span></h3>` +
             '<table><thead><tr><th></th><th class="word">Word</th><th>Clue</th></tr></thead><tbody>';
           lastLesson = w.lesson;
         }
@@ -403,7 +465,7 @@
       toast(`Downloaded ${words.length} word${words.length === 1 ? '' : 's'}`);
     });
     document.getElementById('downloadRef').addEventListener('click', () => {
-      const rows = [['Word', 'Clue', 'Lesson'], ...selectedWords().map(w => [w.word, w.clue, 'Lesson ' + w.lesson])];
+      const rows = [['Word', 'Clue', 'Lesson'], ...selectedWords().map(w => [w.word, w.clue, lessonName(lessonById[w.lesson])])];
       download(fileStem() + '-reference.csv', rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n');
       toast('Downloaded reference CSV');
     });
