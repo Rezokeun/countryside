@@ -123,6 +123,14 @@
   @media (max-width: 1100px) { main { grid-template-columns: 240px 1fr; } #previewSec { grid-column: 1 / -1; } }
   @media (max-width: 720px) { main { grid-template-columns: 1fr; } }
 
+  /* Unsaved-work dialog, shown before a preset, saved set, new set or import replaces the set being edited. */
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20; }
+  .modal[hidden] { display: none; }
+  .modal .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 460px; padding: 20px; }
+  .modal h2 { margin: 0 0 10px; font-size: 1.15rem; }
+  .modal p { margin: 0 0 16px; color: var(--muted); line-height: 1.45; }
+  .modal .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
   /* Teacher guide: a checklist of squares with question and answer, printed instead of cards. */
   .sheet.guide { display: block; width: 100%; max-width: 180mm; margin: 0 auto; color: #000; }
   .guide h1 { font-size: 16pt; margin: 0 0 2mm; }
@@ -228,6 +236,17 @@
   </section>
 </main>
 
+<div id="replaceDlg" class="modal" hidden role="dialog" aria-labelledby="replaceTitle">
+  <div class="panel">
+    <h2 id="replaceTitle">Replace the set you are editing?</h2>
+    <p id="replaceMsg"></p>
+    <div class="actions">
+      <button type="button" id="replaceCancel">Cancel</button>
+      <button type="button" id="replaceDiscard">Continue without saving</button>
+      <button type="button" class="primary" id="replaceSave">Save and continue</button>
+    </div>
+  </div>
+</div>
 <div id="printSheets"></div>
 
 <script>
@@ -281,7 +300,8 @@
       li.querySelector('.name').textContent = s.name || '(untitled)';
       li.addEventListener('click', e => {
         if (e.target.tagName === 'BUTTON') return;
-        openSet(structuredClone(s));
+        if (current && current.id === s.id && !unsavedWork()) return;
+        guardUnsaved('open that set', () => openSet(structuredClone(s)));
       });
       li.querySelector('.exp').addEventListener('click', () => downloadSet(s));
       li.querySelector('.danger').addEventListener('click', () => {
@@ -375,15 +395,17 @@
       b.title = 'Open a copy of this preset in the editor';
       b.innerHTML = `<span class="name"></span><span class="meta">${p.size}×${p.size}</span>`;
       b.querySelector('.name').textContent = p.name;
-      b.addEventListener('click', () => { openSet(presetSet(p)); setStatus('Preset loaded. Save set to keep it.'); });
+      b.addEventListener('click', () => guardUnsaved('load the preset', () => { openSet(presetSet(p)); setStatus('Preset loaded. Save set to keep it.'); }));
       li.appendChild(b);
       $('presetList').appendChild(li);
     });
   }
 
   // ---------- editor ----------
+  let openedJson = '';
   function openSet(s) {
     current = s;
+    openedJson = JSON.stringify(s);
     order = null;
     $('setName').value = s.name;
     if (s.cells.some(c => c.question)) setShowQa(true);
@@ -557,21 +579,51 @@
   }
 
   // ---------- wiring ----------
-  $('newBtn').addEventListener('click', () => openSet(blankSet()));
+  $('newBtn').addEventListener('click', () => guardUnsaved('start a new set', () => openSet(blankSet())));
 
   $('setName').addEventListener('input', () => { current.name = $('setName').value; renderCard(); });
   document.querySelectorAll('input[name=size]').forEach(r =>
     r.addEventListener('change', () => changeSize(+r.value)));
   $('freeSpace').addEventListener('change', () => { current.freeSpace = $('freeSpace').checked; renderCard(); });
 
-  $('saveBtn').addEventListener('click', () => {
-    if (!current.name.trim()) { $('setName').focus(); setStatus('Give the set a name first.'); return; }
+  function saveCurrent() {
+    if (!current.name.trim()) { $('setName').focus(); setStatus('Give the set a name first.'); return false; }
     current.updatedAt = Date.now();
     const i = sets.findIndex(s => s.id === current.id);
     const snapshot = structuredClone(current);
     if (i >= 0) sets[i] = snapshot; else sets.push(snapshot);
-    if (persistSets()) { setStatus('Saved ✓'); renderLibrary(); }
-  });
+    if (!persistSets()) return false;
+    openedJson = JSON.stringify(current);
+    setStatus('Saved ✓'); renderLibrary();
+    return true;
+  }
+  $('saveBtn').addEventListener('click', saveCurrent);
+
+  // Has the set being edited changed since it was opened? A freshly opened preset or saved set counts as clean,
+  // so only real edits are protected.
+  function unsavedWork() {
+    if (!current) return false;
+    const hasContent = current.cells.some(c => c.text || c.image) || current.name;
+    return !!hasContent && JSON.stringify(current) !== openedJson;
+  }
+  // Run `go` now if nothing would be lost; otherwise ask first. `what` names the action, e.g. "load the preset".
+  let pendingGo = null;
+  function guardUnsaved(what, go) {
+    if (!unsavedWork()) { go(); return; }
+    pendingGo = go;
+    const name = current.name.trim();
+    $('replaceMsg').textContent = `To ${what}, the set you are editing${name ? ` (“${name}”)` : ''} will be replaced, and it has changes that are not saved. Save it first if you want to keep it.`
+      + (name ? '' : ' It has no name yet, so Cancel and give it one to be able to save it.');
+    $('replaceSave').disabled = !name;
+    $('replaceDlg').hidden = false;
+    (name ? $('replaceSave') : $('replaceCancel')).focus();
+  }
+  function closeReplace() { $('replaceDlg').hidden = true; pendingGo = null; }
+  $('replaceCancel').addEventListener('click', closeReplace);
+  $('replaceDiscard').addEventListener('click', () => { const go = pendingGo; closeReplace(); if (go) go(); });
+  $('replaceSave').addEventListener('click', () => { const go = pendingGo; if (!saveCurrent()) return; closeReplace(); if (go) go(); });
+  $('replaceDlg').addEventListener('click', e => { if (e.target === $('replaceDlg')) closeReplace(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('replaceDlg').hidden) closeReplace(); });
 
   $('clearBtn').addEventListener('click', () => {
     if (!confirm('Clear every square in this set, including any questions and answers?')) return;
@@ -608,7 +660,7 @@
       });
       if (typeof s.note !== 'string') delete s.note;
       sets.push(s);
-      if (persistSets()) { openSet(structuredClone(s)); setStatus('Imported ✓'); }
+      if (persistSets()) { renderLibrary(); guardUnsaved('open the imported set', () => { openSet(structuredClone(s)); setStatus('Imported ✓'); }); }
     } catch {
       alert('That file is not a valid bingo set.');
     }
@@ -731,10 +783,7 @@
   window.addEventListener('afterprint', () => { $('printSheets').innerHTML = ''; });
 
   window.addEventListener('beforeunload', e => {
-    const saved = sets.find(s => s.id === current.id);
-    const dirty = !saved || JSON.stringify(saved) !== JSON.stringify({ ...current, updatedAt: saved.updatedAt });
-    const hasContent = current.cells.some(c => c.text || c.image) || current.name;
-    if (dirty && hasContent) { e.preventDefault(); e.returnValue = ''; }
+    if (unsavedWork()) { e.preventDefault(); e.returnValue = ''; }
   });
 
   // ---------- boot ----------
