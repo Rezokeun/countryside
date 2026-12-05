@@ -128,8 +128,12 @@
       font-size: .95rem;
       padding-top: 14px;
     }
-    tr.group th span { color: var(--muted); font-weight: 400; margin-left: 8px; }
-    tr.group a { font-size: .85rem; margin-left: 10px; font-weight: 400; }
+    /* lesson header: title, reference, the two links, and the count pushed to the right edge */
+    .ghead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+    .ghead .gref { color: var(--muted); font-weight: 400; margin-left: -8px; }
+    .ghead .links { display: flex; gap: 14px; }
+    .ghead a { font-size: .85rem; font-weight: 400; }
+    .ghead .lesson-count { margin-left: auto; color: var(--muted); font-weight: 400; white-space: nowrap; }
     .empty { color: var(--muted); font-style: italic; padding: 16px 0; }
     .hint { color: var(--muted); font-size: .9rem; margin: 10px 0 0; }
     #toast {
@@ -424,10 +428,10 @@
           const l = lessonById[w.lesson];
           const n = WORDS.filter(x => x.lesson === w.lesson).length;
           const on = WORDS.filter(x => x.lesson === w.lesson && selected.has(x.word)).length;
-          html += `<tr class="group"><th colspan="4">${lessonName(l)}: ${l.title}<span>${l.ref}</span>` +
-            `<a href="#" data-lesson="${l.id}" data-act="all">select all</a>` +
-            `<a href="#" data-lesson="${l.id}" data-act="none">clear</a>` +
-            `<span class="lesson-count" data-lesson="${l.id}">${on} of ${n} selected</span></th></tr>`;
+          html += `<tr class="group"><th colspan="4"><div class="ghead"><span class="gtitle">${lessonName(l)}: ${l.title}</span><span class="gref">${l.ref}</span>` +
+            `<span class="links"><a href="#" data-lesson="${l.id}" data-act="all">select all</a>` +
+            `<a href="#" data-lesson="${l.id}" data-act="none">clear</a></span>` +
+            `<span class="lesson-count" data-lesson="${l.id}">${on} of ${n} selected</span></div></th></tr>`;
           lastLesson = w.lesson;
         }
         const on = selected.has(w.word);
