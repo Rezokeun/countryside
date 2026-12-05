@@ -133,6 +133,14 @@
     .word.done .dot { border-color: transparent; }
     .word.revealed .dot { background: transparent !important; border: 2px dashed var(--dot); }
     .word.missing { opacity: .5; cursor: default; }
+    .word .hintBtn {
+      flex: none; width: 26px; height: 26px; padding: 0; border-radius: 50%; font-size: .85rem; font-weight: 800;
+      color: var(--muted); display: flex; align-items: center; justify-content: center;
+    }
+    .word .hintBtn:hover { color: var(--accent); border-color: var(--accent); }
+    .word .hintBtn.on { color: #fff; background: var(--dot); border-color: var(--dot); }
+    #overlay .hint { fill: none; stroke-width: .08; stroke-dasharray: .2 .12; animation: pulse 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.12); opacity: .6; } }
     #source { color: var(--muted); font-size: .8rem; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #status { color: var(--muted); font-size: .95rem; line-height: 1.4; min-height: 1.4em; }
     #status strong { color: var(--text); }
@@ -399,6 +407,7 @@
       placed: [],           // per word: {r, c, dr, dc, len} or null if it did not fit
       found: {},            // word index -> [r1, c1, r2, c2] of the cells the class selected
       revealed: [],         // word indexes shown from the word list
+      hinted: [],           // word indexes whose first letter is ringed on the grid
       note: '',
     });
 
@@ -543,6 +552,7 @@
       state.placed = result.placed;
       state.found = {};
       state.revealed = [];
+      state.hinted = [];
       state.note = note;
       state.source = '';
       clearSelection();
@@ -581,6 +591,7 @@
         out.placed = Array.isArray(s.placed) ? s.placed : [];
         out.found = s.found && typeof s.found === 'object' ? s.found : {};
         out.revealed = Array.isArray(s.revealed) ? s.revealed.filter(i => Number.isInteger(i)) : [];
+        out.hinted = Array.isArray(s.hinted) ? s.hinted.filter(i => Number.isInteger(i)) : [];
         return out;
       } catch { return null; }
     }
@@ -606,6 +617,7 @@
         if (!(i in s.words) || !Array.isArray(cells) || cells.length !== 4 || cells.some(v => !Number.isInteger(v) || v < 0 || v >= n)) return false;
       }
       s.revealed = s.revealed.filter(i => i >= 0 && i < s.words.length && !(i in s.found));
+      s.hinted = (s.hinted || []).filter(i => i >= 0 && i < s.words.length && s.placed[i] && !(i in s.found) && !s.revealed.includes(i));
       return true;
     }
 
@@ -725,6 +737,7 @@
       const i = state.words.findIndex((w, i) => !(i in state.found) && !state.revealed.includes(i) && state.placed[i] && [letters, rev].includes(lettersOf(w).join('')));
       if (i < 0) return;
       state.found[i] = [sel[0][0], sel[0][1], sel.at(-1)[0], sel.at(-1)[1]];
+      state.hinted = state.hinted.filter(x => x !== i);
       const cells = sel.slice();
       clearSelection();
       save();
@@ -823,6 +836,14 @@
       overlay.replaceChildren();
       for (const [i, span] of Object.entries(state.found)) addCapsule(overlay, span, 'found', colorFor(+i));
       for (const i of state.revealed) if (state.placed[i]) addCapsule(overlay, spanOf(state.placed[i]), 'revealed', colorFor(i));
+      for (const i of state.hinted) {
+        const p = state.placed[i];
+        if (!p) continue;
+        const ring = document.createElementNS(SVG, 'circle');
+        ring.setAttribute('cx', p.c + .5); ring.setAttribute('cy', p.r + .5); ring.setAttribute('r', .42);
+        ring.setAttribute('class', 'hint'); ring.setAttribute('stroke', colorFor(i));
+        overlay.appendChild(ring);
+      }
       if (preview && !dragging) addCapsule(overlay, [...preview[0], ...preview.at(-1)], 'preview');
       if (sel.length) addCapsule(overlay, [...sel[0], ...sel.at(-1)], 'sel');
     }
@@ -857,10 +878,18 @@
         if (found || shown) dot.style.background = colorFor(i);
         const txt = document.createElement('span'); txt.className = 'txt'; txt.textContent = state.words[i];
         b.append(dot, txt);
+        const hinted = state.hinted.includes(i);
         if (shown || missing) {
           const tag = document.createElement('span'); tag.className = 'tag';
           tag.textContent = missing ? 'not in puzzle' : 'shown';
           b.appendChild(tag);
+        } else if (!found) {
+          if (hinted) { const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = 'hint'; b.appendChild(tag); }
+          const h = document.createElement('span');   // a span, not a nested button, so the row stays a valid button
+          h.className = 'hintBtn' + (hinted ? ' on' : ''); h.textContent = '?';
+          h.setAttribute('role', 'button'); h.dataset.hint = i;
+          h.title = hinted ? 'Hide the hint' : 'Hint: ring the first letter on the grid';
+          b.appendChild(h);
         }
         b.title = found ? 'Found' : missing ? 'This word did not fit in the grid' : shown ? 'Hide this word again' : 'Show where this word is';
         b.disabled = missing;
@@ -918,12 +947,19 @@
 
     // ---------- word bank clicks ----------
     wordList.addEventListener('click', e => {
+      const h = e.target.closest('.hintBtn');
+      if (h) {
+        const i = +h.dataset.hint;
+        state.hinted = state.hinted.includes(i) ? state.hinted.filter(x => x !== i) : [...state.hinted, i];
+        save(); renderBank(); renderOverlay();
+        return;
+      }
       const b = e.target.closest('.word');
       if (!b || b.disabled) return;
       const i = +b.dataset.i;
       if (i in state.found) return;
       if (state.revealed.includes(i)) state.revealed = state.revealed.filter(x => x !== i);
-      else state.revealed.push(i);
+      else { state.revealed.push(i); state.hinted = state.hinted.filter(x => x !== i); }
       clearSelection();
       save();
       renderBank();
@@ -932,10 +968,11 @@
     });
     document.getElementById('showAllBtn').addEventListener('click', e => {
       state.words.forEach((w, i) => { if (state.placed[i] && !(i in state.found) && !state.revealed.includes(i)) state.revealed.push(i); });
+      state.hinted = [];
       clearSelection(); save(); renderBank(); renderSelection(); e.currentTarget.blur();
     });
     document.getElementById('resetBtn').addEventListener('click', e => {
-      state.found = {}; state.revealed = [];
+      state.found = {}; state.revealed = []; state.hinted = [];
       clearSelection(); save(); renderBank(); renderSelection(); e.currentTarget.blur();
     });
     document.getElementById('newBtn').addEventListener('click', e => { newPuzzle(); e.currentTarget.blur(); });

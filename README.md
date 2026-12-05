@@ -193,6 +193,10 @@ projector, or print it as a worksheet with an optional answer key.
   clears the selection.
 - Click a word in the list to show where it is. It gets a dashed outline on
   the grid and is crossed off with a "shown" tag. Click it again to hide it.
+- The **?** at the end of a word's row is a hint: it draws a pulsing ring
+  around that word's first letter on the grid, in the color the word will get
+  when found, and tags the row "hint". Click ? again to hide it. The ring goes
+  away by itself when the word is found or shown.
 - **Show all** reveals every word that has not been found yet. **Start over**
   clears the found and shown words so the same puzzle can be played again.
 - **New puzzle** (or N) makes a different layout from the same words. To
