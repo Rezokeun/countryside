@@ -303,8 +303,9 @@ cards as you need.
 - **Presets** are ready-made sets, currently "Acts 1-9 Review" in 5×5 and
   6×6. Opening one loads a copy into the editor; press **Save set** to keep
   it with your saved sets. If the set you are editing has unsaved changes,
-  opening a preset, a saved set, a new set or an import asks first, with
-  Save and continue, Continue without saving, or Cancel. Every preset square carries a lesson, a question
+  opening a preset, a saved set, **New blank set** or an import asks first,
+  with Save and continue, Continue without saving, or Cancel. An unnamed set
+  can be named right in that dialog so it can be saved. Every preset square carries a lesson, a question
   to read aloud and its answer.
 - **Print teacher guide** prints a checklist of the set's squares in order,
   with a tick box, the square (pictures shown as small icons), the lesson,

@@ -130,6 +130,7 @@
   .modal h2 { margin: 0 0 10px; font-size: 1.15rem; }
   .modal p { margin: 0 0 16px; color: var(--muted); line-height: 1.45; }
   .modal .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+  .modal label { font-size: .9rem; font-weight: 600; }
 
   /* Teacher guide: a checklist of squares with question and answer, printed instead of cards. */
   .sheet.guide { display: block; width: 100%; max-width: 180mm; margin: 0 auto; color: #000; }
@@ -170,7 +171,7 @@
   <section id="libSec">
     <h2>Saved sets</h2>
     <div class="row">
-      <button class="primary" id="newBtn">+ New set</button>
+      <button class="primary" id="newBtn" title="Start an empty set in the editor">New blank set</button>
       <label class="filebtn">Import file<input type="file" id="importFile" accept=".json,application/json"></label>
     </div>
     <ul id="setList"></ul>
@@ -240,6 +241,9 @@
   <div class="panel">
     <h2 id="replaceTitle">Replace the set you are editing?</h2>
     <p id="replaceMsg"></p>
+    <label id="replaceNameWrap" hidden style="display:block; margin:-6px 0 16px">Name for this set
+      <input type="text" id="replaceName" placeholder="e.g. Bible Heroes" style="display:block; width:100%; margin-top:6px; font:inherit; padding:8px 10px; border:1px solid var(--border); border-radius:7px; background:var(--bg); color:var(--text)">
+    </label>
     <div class="actions">
       <button type="button" id="replaceCancel">Cancel</button>
       <button type="button" id="replaceDiscard">Continue without saving</button>
@@ -613,15 +617,24 @@
     pendingGo = go;
     const name = current.name.trim();
     $('replaceMsg').textContent = `To ${what}, the set you are editing${name ? ` (“${name}”)` : ''} will be replaced, and it has changes that are not saved. Save it first if you want to keep it.`
-      + (name ? '' : ' It has no name yet, so Cancel and give it one to be able to save it.');
+      + (name ? '' : ' It has no name yet; give it one here to save it.');
+    $('replaceNameWrap').hidden = !!name;
+    $('replaceName').value = '';
     $('replaceSave').disabled = !name;
     $('replaceDlg').hidden = false;
-    (name ? $('replaceSave') : $('replaceCancel')).focus();
+    (name ? $('replaceSave') : $('replaceName')).focus();
   }
+  $('replaceName').addEventListener('input', () => { $('replaceSave').disabled = !$('replaceName').value.trim(); });
+  $('replaceName').addEventListener('keydown', e => { if (e.key === 'Enter' && !$('replaceSave').disabled) $('replaceSave').click(); });
   function closeReplace() { $('replaceDlg').hidden = true; pendingGo = null; }
   $('replaceCancel').addEventListener('click', closeReplace);
   $('replaceDiscard').addEventListener('click', () => { const go = pendingGo; closeReplace(); if (go) go(); });
-  $('replaceSave').addEventListener('click', () => { const go = pendingGo; if (!saveCurrent()) return; closeReplace(); if (go) go(); });
+  $('replaceSave').addEventListener('click', () => {
+    const go = pendingGo;
+    if (!$('replaceNameWrap').hidden) { current.name = $('replaceName').value.trim(); $('setName').value = current.name; }
+    if (!saveCurrent()) return;
+    closeReplace(); if (go) go();
+  });
   $('replaceDlg').addEventListener('click', e => { if (e.target === $('replaceDlg')) closeReplace(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('replaceDlg').hidden) closeReplace(); });
 
