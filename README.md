@@ -200,8 +200,11 @@ projector, or print it as a worksheet with an optional answer key.
 Click **Print…** (or P). Choose a title, how many copies of the puzzle page
 to print (one per child, up to 60), whether the word list prints under the
 puzzle, whether to add a name and date line, and whether to add one answer key
-page with the words circled. The dialog says how many pages that comes to.
-Each copy fills one page and the answer key, if ticked, is the last page.
+page with the words circled. The dialog says how many pages that comes to
+and how tall the printed letters will be. The grid is sized so it and the
+word list always share one page; the word list never spills onto a second
+sheet. Each copy fills one page and the answer key, if ticked, is the last
+page.
 Browser printing (Cmd/Ctrl+P) uses the same choices.
 
 ### Puzzle files
@@ -227,9 +230,12 @@ opened from, or "Not saved to a file yet".
   Scramble. Spaces and punctuation are left out of the grid, so "Noah's Ark"
   is hidden as NOAHSARK. Words need at least two letters; duplicates are
   skipped. Up to 60 words.
-- **Grid size.** Automatic picks a size that fits the words with room to
-  spare, or choose 6×6 up to 30×30. A fixed size grows if the words will not
-  fit, and the page says so.
+- **Grid size and difficulty.** Automatic picks the biggest grid for the
+  chosen difficulty that still prints on one page with the word list and
+  letters at least 6mm tall. Easy makes a compact grid, Medium leaves more
+  filler letters, and Hard uses the largest grid the page allows. Or choose a
+  fixed size from 6×6 up to 30×30; a fixed size grows only if the words will
+  not fit, and the Print dialog warns when it would print small.
 - **Directions.** Across, down and diagonal can each be turned on or off, and
   **Backwards** also allows right to left and bottom to top. Filler letters
   are re-rolled so no word appears by accident a second time.

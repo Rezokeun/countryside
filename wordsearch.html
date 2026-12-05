@@ -43,7 +43,13 @@
       padding: 10px 16px;
       background: var(--card); border-bottom: 1px solid var(--border);
     }
-    header h1 { font-size: 1.1rem; margin: 0; flex: 1; }
+    /* title centered in the bar: truly centered when there is room, otherwise centered in the space left over */
+    header { position: relative; }
+    header h1 { font-size: 1.1rem; margin: 0; flex: 1; text-align: center; white-space: nowrap; }
+    @media (min-width: 1100px) {
+      header h1 { position: absolute; left: 50%; transform: translateX(-50%); }
+      header a { margin-right: auto; }
+    }
     body.bar-hidden header { display: none; }
     #hideBar { padding: 7px 9px; color: var(--muted); }
     #showBar {
@@ -188,10 +194,9 @@
     .pover { position: absolute; left: 2mm; top: 2mm; width: calc(var(--ps) * var(--n)); height: calc(var(--ps) * var(--n)); fill: none; stroke: #000; stroke-width: .09; }
     .pbank {
       list-style: none; padding: 0; margin: 5mm auto 0; max-width: 180mm;
-      columns: 3; column-gap: 8mm; text-align: left; font-size: 12pt; text-transform: uppercase; letter-spacing: .03em;
+      columns: 3; column-gap: 6mm; text-align: left; font-size: 12pt; text-transform: uppercase; letter-spacing: .03em;
     }
-    .pbank.four { columns: 4; font-size: 11pt; }
-    .pbank li { break-inside: avoid; padding: .8mm 0; }
+    .pbank li { break-inside: avoid; padding: 0; line-height: 5.6mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pfoot { margin-top: 4mm; font-size: 9pt; color: #555; }
     @media print {
       @page { margin: 14mm; }
@@ -254,9 +259,14 @@
       <h3>Grid</h3>
       <div class="row">
         <label>Size <select id="sizeSel"></select></label>
-        <label><input type="checkbox" id="sortBank"> Sort the word list alphabetically</label>
+        <label>Difficulty <select id="difficulty">
+          <option value="easy">Easy: compact grid</option>
+          <option value="medium">Medium</option>
+          <option value="hard">Hard: bigger grid, more filler letters</option>
+        </select></label>
       </div>
-      <p class="help">Automatic picks a size that fits the words with room to spare. A fixed size grows if the words will not fit.</p>
+      <p class="help">Automatic picks the biggest grid for the difficulty that still prints on one page with the word list and letters a comfortable size. A fixed size is used as is (it grows only if the words will not fit) and may print small.</p>
+      <div class="row"><label><input type="checkbox" id="sortBank"> Sort the word list alphabetically</label></div>
 
       <h3>Directions words can go</h3>
       <div class="row">
@@ -354,6 +364,7 @@
     const defaultState = () => ({
       words: SAMPLE.slice(),
       size: 0,              // 0 = automatic
+      difficulty: 'medium', // scales the automatic size: easy, medium or hard
       across: true, down: true, diagonal: true, backwards: false,
       sortBank: true,
       lower: false,
@@ -401,10 +412,40 @@
       if (s.backwards) d.push(...d.map(([r, c]) => [-r, -c]));
       return d;
     }
+    // ---------- print fitting ----------
+    // Everything is sized for US Letter with 14mm margins (A4 is taller, so it fits there too).
+    const PAGE_W = 188, PAGE_H = 250;   // printable millimetres
+    const MIN_CELL = 6;                 // letters print comfortably at 6mm or more
+    // Work out how the puzzle page is laid out: cell size, word list columns and font, and whether letters end up small.
+    function printLayout(n, wordCount, maxChars, nameLine, bank) {
+      const titleH = 12, nameH = nameLine ? 9 : 0, frame = 5;
+      let cols = wordCount > 40 ? 5 : wordCount > 24 ? 4 : 3;
+      let fontPt, lineMm;
+      for (;;) {
+        fontPt = cols >= 5 ? 10 : cols >= 4 ? 11 : 12;
+        lineMm = cols >= 5 ? 4.6 : cols >= 4 ? 5 : 5.6;
+        const colW = (180 - (cols - 1) * 6) / cols;
+        if (cols === 1 || maxChars * fontPt * .25 + 2 <= colW) break;  // the longest word fits in a column
+        cols--;
+      }
+      const rows = bank && wordCount ? Math.ceil(wordCount / cols) : 0;
+      const bankH = rows ? rows * lineMm + 5 : 0;
+      const avail = PAGE_H - titleH - nameH - frame - bankH;
+      const cell = Math.min(10, (PAGE_W - frame) / n, avail / n);
+      return { cell, cols, fontPt, lineMm, small: cell < MIN_CELL };
+    }
+    // The biggest grid that still prints with comfortable letters, name line and word list included.
+    function maxPrintableSize(wordCount, maxChars) {
+      for (let n = MAX_SIZE; n > MIN_SIZE; n--) if (!printLayout(n, wordCount, maxChars, true, true).small) return n;
+      return MIN_SIZE;
+    }
+    const maxCharsOf = words => Math.max(1, ...words.map(w => w.length));
     function autoSize(entries) {
       const longest = Math.max(0, ...entries.map(e => e.length));
       const total = entries.reduce((a, e) => a + e.length, 0);
-      return Math.min(MAX_SIZE, Math.max(MIN_SIZE, longest, Math.ceil(Math.sqrt(total * 1.8))));
+      const factor = { easy: 1.5, medium: 1.9, hard: 2.6 }[state.difficulty] || 1.9;
+      const cap = maxPrintableSize(entries.length, maxCharsOf(state.words));
+      return Math.min(MAX_SIZE, Math.max(MIN_SIZE, longest, Math.min(cap, Math.ceil(Math.sqrt(total * factor)))));
     }
     // Place every word on an n×n grid. Returns null if one does not fit, unless allowSkip is set.
     function tryPlace(entries, n, dirs, allowSkip) {
@@ -510,6 +551,7 @@
         const out = { ...d, ...s, words: cleanWords(s.words) };
         for (const k of ['across', 'down', 'diagonal', 'backwards', 'sortBank', 'lower', 'sound', 'hints', 'printBank', 'printName', 'printAnswer']) out[k] = k in s ? !!s[k] : d[k];
         out.size = Number.isInteger(s.size) && s.size >= MIN_SIZE && s.size <= MAX_SIZE ? s.size : 0;
+        out.difficulty = ['easy', 'medium', 'hard'].includes(s.difficulty) ? s.difficulty : 'medium';
         out.title = typeof s.title === 'string' ? s.title.slice(0, 80) : d.title;
         out.copies = Number.isInteger(s.copies) && s.copies >= 1 && s.copies <= 60 ? s.copies : 1;
         out.note = typeof s.note === 'string' ? s.note : '';
@@ -969,6 +1011,7 @@
     function openSetup() {
       wordsBox.value = state.words.join('\n');
       sizeSel.value = String(state.size || 0);
+      $('difficulty').value = state.difficulty;
       $('sortBank').checked = !!state.sortBank;
       $('dirAcross').checked = !!state.across;
       $('dirDown').checked = !!state.down;
@@ -996,6 +1039,7 @@
       if (!words.length) { renderSummary(); wordsBox.focus(); return; }
       const next = {
         size: +sizeSel.value || 0,
+        difficulty: $('difficulty').value,
         across: $('dirAcross').checked, down: $('dirDown').checked, diagonal: $('dirDiag').checked, backwards: $('dirBack').checked,
       };
       const regen = words.join('\n') !== state.words.join('\n') || Object.keys(next).some(k => next[k] !== state[k]);
@@ -1040,10 +1084,24 @@
       const copies = copiesValue();
       const key = $('pAnswer').checked;
       const pages = copies + (key ? 1 : 0);
-      $('pSummary').textContent = `${pages} page${pages === 1 ? '' : 's'} will print: ${copies} cop${copies === 1 ? 'y' : 'ies'} of the puzzle` + (key ? ', then one answer key.' : ' and no answer key.');
+      let text = `${pages} page${pages === 1 ? '' : 's'} will print: ${copies} cop${copies === 1 ? 'y' : 'ies'} of the puzzle` + (key ? ', then one answer key.' : ' and no answer key.');
+      const words = bankOrder().filter(i => state.placed[i]);
+      const n = state.grid.length;
+      const layout = printLayout(n, words.length, maxCharsOf(words.map(i => state.words[i])), $('pName').checked, $('pBank').checked);
+      text += ` The grid and word list share one page, with letters ${layout.cell.toFixed(1)}mm tall.`;
+      $('pSummary').classList.toggle('warn', layout.small);
+      if (layout.small) {
+        const fit = maxPrintableSize(words.length, maxCharsOf(words.map(i => state.words[i])));
+        text += ` That is small for a ${n}×${n} grid. Automatic size, or ${fit}×${fit} or less, prints larger.`;
+      }
+      $('pSummary').textContent = text;
     }
-    ['pCopies', 'pAnswer'].forEach(id => $(id).addEventListener('input', renderPrintSummary));
-    function makeSheet(title, answer) {
+    ['pCopies', 'pAnswer', 'pBank', 'pName'].forEach(id => $(id).addEventListener('input', renderPrintSummary));
+    const currentLayout = () => {
+      const words = bankOrder().filter(i => state.placed[i]);
+      return printLayout(state.grid.length, words.length, maxCharsOf(words.map(i => state.words[i])), state.printName, state.printBank);
+    };
+    function makeSheet(title, answer, layout) {
       const n = state.grid.length;
       const sec = document.createElement('section'); sec.className = 'sheet';
       const h = document.createElement('h1'); h.textContent = title; sec.appendChild(h);
@@ -1053,6 +1111,7 @@
         sec.appendChild(p);
       }
       const pg = document.createElement('div'); pg.className = 'pgrid'; pg.style.setProperty('--n', n);
+      pg.style.setProperty('--ps', layout.cell.toFixed(2) + 'mm');
       const tbl = document.createElement('div'); tbl.className = 'ptable';
       state.grid.forEach(row => row.forEach(ch => { const d = document.createElement('div'); d.className = 'pcell'; d.textContent = ch; tbl.appendChild(d); }));
       pg.appendChild(tbl);
@@ -1066,9 +1125,9 @@
       sec.appendChild(pg);
       if (state.printBank || answer) {
         const ul = document.createElement('ul'); ul.className = 'pbank';
+        ul.style.columns = layout.cols; ul.style.fontSize = layout.fontPt + 'pt';
         const words = bankOrder().filter(i => state.placed[i]);
-        if (words.length > 24) ul.classList.add('four');
-        for (const i of words) { const li = document.createElement('li'); li.textContent = state.words[i]; ul.appendChild(li); }
+        for (const i of words) { const li = document.createElement('li'); li.textContent = state.words[i]; li.style.lineHeight = layout.lineMm + 'mm'; ul.appendChild(li); }
         sec.appendChild(ul);
       }
       return sec;
@@ -1076,8 +1135,9 @@
     function buildPrintSheets() {
       sheets.replaceChildren();
       if (!state.grid.length) return;
-      for (let i = 0; i < state.copies; i++) sheets.appendChild(makeSheet(state.title, false));
-      if (state.printAnswer) sheets.appendChild(makeSheet(state.title + ' — Answer Key', true));
+      const layout = currentLayout();
+      for (let i = 0; i < state.copies; i++) sheets.appendChild(makeSheet(state.title, false, layout));
+      if (state.printAnswer) sheets.appendChild(makeSheet(state.title + ' — Answer Key', true, layout));
     }
     $('printBtn').addEventListener('click', openPrint);
     $('cancelPrint').addEventListener('click', closePrint);

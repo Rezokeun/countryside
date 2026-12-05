@@ -51,7 +51,13 @@
       padding: 10px 16px;
       background: var(--card); border-bottom: 1px solid var(--border);
     }
-    header h1 { font-size: 1.1rem; margin: 0; flex: 1; }
+    /* title centered in the bar: truly centered when there is room, otherwise centered in the space left over */
+    header { position: relative; }
+    header h1 { font-size: 1.1rem; margin: 0; flex: 1; text-align: center; white-space: nowrap; }
+    @media (min-width: 1100px) {
+      header h1 { position: absolute; left: 50%; transform: translateX(-50%); }
+      header a { margin-right: auto; }
+    }
     body.bar-hidden header { display: none; }
     #hideBar { padding: 7px 9px; color: var(--muted); }
     #showBar {
