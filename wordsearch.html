@@ -571,8 +571,8 @@
     const board = document.getElementById('board');
     const SVG = 'http://www.w3.org/2000/svg';
 
-    // A rounded capsule from the center of one cell to the center of another, in cell units.
-    function capsulePath(r1, c1, r2, c2, rad = .4) {
+    // A rounded capsule from the center of one cell to the center of another, in cell units. rad is half its width.
+    function capsulePath(r1, c1, r2, c2, rad = .3) {
       const x1 = c1 + .5, y1 = r1 + .5, x2 = c2 + .5, y2 = r2 + .5;
       let dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
       if (!len) { dx = 1; dy = 0; len = 1; }
@@ -581,9 +581,9 @@
       return `M${f(x1 + nx)} ${f(y1 + ny)} L${f(x2 + nx)} ${f(y2 + ny)} A${rad} ${rad} 0 0 0 ${f(x2 - nx)} ${f(y2 - ny)} L${f(x1 - nx)} ${f(y1 - ny)} A${rad} ${rad} 0 0 0 ${f(x1 + nx)} ${f(y1 + ny)} Z`;
     }
     const spanOf = p => [p.r, p.c, p.r + p.dr * (p.len - 1), p.c + p.dc * (p.len - 1)];
-    function addCapsule(svg, span, cls, color) {
+    function addCapsule(svg, span, cls, color, rad) {
       const path = document.createElementNS(SVG, 'path');
-      path.setAttribute('d', capsulePath(...span));
+      path.setAttribute('d', capsulePath(...span, rad));
       path.setAttribute('class', cls);
       if (color) { path.setAttribute('fill', color); path.setAttribute('stroke', color); }
       svg.appendChild(path);
@@ -906,7 +906,7 @@
         const svg = document.createElementNS(SVG, 'svg');
         svg.setAttribute('class', 'pover');
         svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
-        state.placed.forEach(p => { if (p) addCapsule(svg, spanOf(p), 'key'); });
+        state.placed.forEach(p => { if (p) addCapsule(svg, spanOf(p), 'key', null, .36); });
         pg.appendChild(svg);
       }
       sec.appendChild(pg);
