@@ -124,19 +124,20 @@
   @media (max-width: 720px) { main { grid-template-columns: 1fr; } }
 
   /* Teacher guide: a checklist of squares with question and answer, printed instead of cards. */
-  .sheet.guide { display: block; width: auto; max-width: 180mm; margin: 0 auto; color: #000; }
+  .sheet.guide { display: block; width: 100%; max-width: 180mm; margin: 0 auto; color: #000; }
   .guide h1 { font-size: 16pt; margin: 0 0 2mm; }
   .guide .gnote { font-size: 9.5pt; color: #333; margin: 0 0 4mm; }
-  .guide table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
-  .guide th, .guide td { border: 1px solid #999; padding: 1.6mm 2mm; vertical-align: middle; text-align: left; }
+  /* Fixed layout with set column widths, so the table can never grow wider than the page. */
+  .guide table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 9.5pt; }
+  .guide th, .guide td { border: 1px solid #999; padding: 1.6mm 2mm; vertical-align: middle; text-align: left; overflow-wrap: break-word; }
   .guide th { background: #e8ecf5; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .guide tr { break-inside: avoid; page-break-inside: avoid; }
   .guide thead { display: table-header-group; }
-  .guide .box { width: 7mm; text-align: center; font-size: 12pt; }
-  .guide .n { width: 6mm; color: #555; text-align: right; }
-  .guide .sq { font-weight: 700; white-space: nowrap; }
+  .guide .box { text-align: center; font-size: 12pt; }
+  .guide .n { color: #555; text-align: right; }
+  .guide .sq { font-weight: 700; }
   .guide .sq img { width: 6mm; height: 6mm; vertical-align: middle; margin-right: 1.5mm; }
-  .guide .les { white-space: nowrap; color: #333; font-size: 9pt; }
+  .guide .les { color: #333; font-size: 9pt; }
 
   @media print {
     @page { margin: 12mm; }
@@ -573,8 +574,9 @@
   });
 
   $('clearBtn').addEventListener('click', () => {
-    if (!confirm('Clear every square in this set?')) return;
-    current.cells.forEach(c => { c.text = ''; c.image = null; });
+    if (!confirm('Clear every square in this set, including any questions and answers?')) return;
+    current.cells = current.cells.map(() => ({ text: '', image: null }));
+    delete current.note;
     order = null;
     renderCells(); renderCard();
   });
@@ -689,8 +691,9 @@
       : 'Call the squares in any order and tick the box as you go. Squares with a picture are printed as pictures only on the card.');
     const table = document.createElement('table');
     const cols = hasQ ? ['', '#', 'Square', 'Lesson', 'Question', 'Answer'] : ['', '#', 'Square'];
+    const widths = hasQ ? ['5%', '5%', '19%', '13%', '36%', '22%'] : ['6%', '6%', '88%'];
     const thead = document.createElement('thead'); const tr = document.createElement('tr');
-    cols.forEach(t => { const th = document.createElement('th'); th.textContent = t; tr.appendChild(th); });
+    cols.forEach((t, k) => { const th = document.createElement('th'); th.textContent = t; th.style.width = widths[k]; tr.appendChild(th); });
     thead.appendChild(tr); table.appendChild(thead);
     const tbody = document.createElement('tbody');
     cells.forEach(({ c, i }, n) => {
