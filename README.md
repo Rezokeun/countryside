@@ -89,7 +89,8 @@ it back, and the H key toggles it. The choice is remembered.
 ## Strike a Pose
 
 Cards show body shapes (Pencil, T, X, Y, L, Ball, Tree, Airplane, Chair, Hero,
-Teapot, Muscles, Robot, Salute, Sleeping and Frog, drawn as stick figures). Kids make the shape they want and hold it, then
+Teapot, Muscles, Robot, Salute, Sleeping, Elephant, Zombie and Scarecrow,
+drawn as stick figures). Kids make the shape they want and hold it, then
 the cards flip to show how many points each shape was worth. Points are drawn
 at random every round, so a shape that was worth 2 last time may be worth 0
 now, and the set of shapes on the cards changes every round too.
